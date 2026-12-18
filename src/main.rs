@@ -7,6 +7,7 @@ mod pointer;
 mod power;
 mod receiver;
 mod store;
+mod ui;
 use browser::Embedded;
 use rand::{Rng, RngCore};
 use serde_json::{json, Value};
