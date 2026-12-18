@@ -2,6 +2,8 @@
 
 krkor is a Windows x64 TV launcher for a PC connected to a monitor. It uses Rust and Tauri 2 for the desktop window, an embedded Microsoft WebView2 browser, a local web remote for your iPhone and UxPlay for AirPlay mirroring. Leave the PC on and awake while watching.
 
+The source is available under the [krkor Community License 1.0](LICENSE). See [License](#license) for commercial use and distribution examples.
+
 ## Start watching
 
 1. Close any earlier krkor window. Open **krkor-portable.exe** in a writable folder. This is the only file to copy to another Windows x64 PC. It extracts the application and WebView2 loader to a runtime subfolder and prepares the receiver on first use. Allow around 400 MB of free space plus space for browser profiles. The shared [Microsoft WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) must be installed. You can also use **krkor.exe** directly when WebView2Loader.dll is alongside it. Press F11 on the launcher to toggle full screen.
@@ -51,6 +53,21 @@ Use krkor on a trusted private network. Remote traffic uses local HTTP without e
 If the remote cannot connect, check guest Wi-Fi isolation, VPN settings and the address on screen. If Windows prompts for access, allow private networks only. The remote normally uses TCP 8787 and displays its actual port. AirPlay uses UDP 5353 for discovery and TCP/UDP 19000–19002 for the receiver. Give the receiver a few seconds to appear. A working remote confirms ordinary HTTP access while AirPlay discovery also needs multicast traffic on the home network. If krkor is missing, confirm that the AirPlay screen is still open and only one copy of krkor is running. If the monitor is silent, choose the desired output in Windows sound settings.
 
 The runtime folder holds local browser profiles, extracted components and receiver diagnostics. It can contain sign-in data. Do not share it. Windows Task Manager will show WebView2 helpers and, while mirroring, uxplay.exe. The browser stays inside krkor's window. The program attempts to dock the video surface once the iPhone connects. Close the launcher when you are done so the PC can use its normal sleep settings.
+
+## License
+
+The [krkor Community License 1.0](LICENSE) covers krkor's original code, documentation and artwork. It is a custom source-available license.
+
+| Example | Allowed under this license? |
+| --- | --- |
+| Use krkor at home or inside a business | Yes |
+| Share a free copy or host it noncommercially | Yes |
+| Charge for genuine setup, customization, training or support | Yes |
+| Sell or host a substantially different product built with krkor | Yes |
+| Sell the same launcher after changing the name, logo or installer | Separate written permission required |
+| Offer unchanged or lightly modified krkor as a paid or ad-supported hosted service | Separate written permission required |
+
+Include the copyright notice and license with distributed copies. Third-party components keep their own terms. The resale and hosting limits do not apply to the [HaGeZi filter data](filters/LICENSE) or the [UxPlay renderer and patch](receiver-source/LICENSE). Review the applicable component licenses before distributing a build.
 
 ## Source and components
 

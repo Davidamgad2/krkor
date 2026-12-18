@@ -1,0 +1,64 @@
+krkor Community License 1.0
+
+Copyright (c) 2026 Davidamgad2
+
+1. Scope
+
+This license covers the original krkor code, documentation and artwork that
+the copyright holders make available under these terms (the "Software").
+It covers both source code and compiled forms of that work.
+
+Third-party works and files identified as having a different license remain
+under their own terms. In particular, this license does not apply to the
+HaGeZi filter data in filters/ or the UxPlay code and patches in
+receiver-source/. Nothing here limits the rights those licenses grant.
+
+2. Permission
+
+Subject to the conditions below, each copyright holder grants you a worldwide,
+nonexclusive, royalty-free license to use, copy, modify, run, display,
+distribute and make the Software available to others, including as part of
+another product or service. Commercial uses are allowed except for the two
+activities reserved in section 3.
+
+3. Resale and commercial hosting
+
+A "near-copy" means krkor as supplied or a version that differs only in
+minor ways when the changes are considered together. Changes to the name,
+logo, colors, installer or packaging, and minor fixes or configuration
+changes alone do not turn a near-copy into a substantially different product.
+
+Unless you have separate written permission from the relevant copyright
+holders, you may not do either of the following:
+
+  a. Sell, rent or otherwise charge someone for a near-copy, including
+     through a paid download, license key, subscription or required purchase
+     that is effectively a charge for the near-copy.
+
+  b. Offer third parties a near-copy as a commercial hosted service. This
+     includes charging for remote access and monetizing that access through
+     advertising or sponsorship.
+
+These limits concern the product or access being sold. They allow internal
+business use, free redistribution, noncommercial hosting, and fees for
+genuine installation, customization, training or support services that do
+not disguise a charge for the near-copy. You may sell or host a substantially
+different product built with the Software, including a larger product in
+which krkor is an incidental component.
+
+4. Notices
+
+When distributing the Software or a modified version, keep the copyright
+notice and this license with it.
+Recipients receive these permissions directly from the copyright holders
+for the portions covered by this license. You may choose different terms
+for your own additions, subject to the conditions above for the Software.
+
+5. Warranty and liability
+
+The Software is provided as is. To the fullest extent allowed by law, the
+copyright holders and contributors disclaim all express and implied
+warranties, including merchantability, fitness for a particular purpose
+and noninfringement. To that same extent, they are not liable for any
+loss, damage or claim arising from the Software or its use, whether based
+on contract, negligence or any other legal theory.
