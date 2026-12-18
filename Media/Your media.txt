@@ -1,0 +1,1 @@
+Copy MP4, WebM, MP3, WAV or other browser-compatible media files here. krkor shows the file names to your paired phone. Subfolders and shortcuts are ignored.

@@ -1,0 +1,22 @@
+/target/
+/krkor.exe
+/krkor-portable.exe
+/krkor-*.jpg
+/krkor-*.png
+/gen/
+/apps/
+/android/
+/node_modules/
+/.env
+/.env.*
+!/.env.example
+*.pdb
+*.tmp
+Thumbs.db
+.DS_Store
+/WebView2Loader.dll
+/Media/*
+!/Media/Your media.txt
+/airplay/
+/runtime/
+*.log

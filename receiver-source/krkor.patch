@@ -1,0 +1,68 @@
+diff --git a/renderers/video_renderer.c b/renderers/video_renderer.c
+index b6c1f1c..8852690 100644
+--- a/renderers/video_renderer.c
++++ b/renderers/video_renderer.c
+@@ -373,15 +373,25 @@ void video_renderer_init(logger_t *render_logger, const char *server_name, video
+             } else {
+                 g_assert(0);
+             }
++            /* krkor: prefer the latest decoded picture when mirroring. Never
++               drop a compressed reference frame to catch up with the sender. */
++            const gboolean live_tv = !jpeg_pipeline && !rtp &&
++                !strcmp(renderer_type[i]->codec, h264) &&
++                g_strcmp0(g_getenv("KRKOR_AIRPLAY_MODE"), "live") == 0;
++            GstElementFactory *dx = live_tv ? gst_element_factory_find("d3d11h264dec") : NULL;
++            const gboolean direct_gpu = dx && !strcmp(videosink, "d3d11videosink");
++            if (dx) gst_object_unref(dx);
+             GString *launch = g_string_new("appsrc name=video_source ! ");
+             if (jpeg_pipeline) {
+                 g_string_append(launch, "jpegdec ");
+             } else {
+-                g_string_append(launch, "queue ! ");
++                g_string_append(launch, live_tv ?
++                    "queue max-size-buffers=3 max-size-time=0 max-size-bytes=0 ! " : "queue ! ");
+                 g_string_append(launch, parser);
+                 g_string_append(launch, " ! ");
+                 if (!rtp) {
+-                    g_string_append(launch, decoder);
++                    g_string_append(launch, direct_gpu ? "d3d11h264dec" :
++                        (live_tv ? "avdec_h264 max-threads=2" : decoder));
+                 } else {
+                     g_string_append(launch, "rtph264pay ");
+                     g_string_append(launch, rtp_pipeline);
+@@ -389,10 +399,19 @@ void video_renderer_init(logger_t *render_logger, const char *server_name, video
+             }
+             if (!rtp || jpeg_pipeline) {
+                 g_string_append(launch, " ! ");
+-                append_videoflip(launch, &videoflip[0], &videoflip[1]);
+-                g_string_append(launch, converter);
+-                g_string_append(launch, " ! ");
+-                g_string_append(launch, "videoscale ! ");
++                if (direct_gpu) {
++                    /* Keep decoded surfaces in GPU memory; the sink scales. */
++                    g_string_append(launch, "video/x-raw(memory:D3D11Memory) ! ");
++                } else {
++                    append_videoflip(launch, &videoflip[0], &videoflip[1]);
++                    g_string_append(launch, converter);
++                    g_string_append(launch, " ! ");
++                    g_string_append(launch, "videoscale ! ");
++                }
++                if (live_tv) {
++                    g_string_append(launch, "queue leaky=downstream max-size-buffers=1 max-size-time=0 max-size-bytes=0 ! ");
++                    logger_log(logger, LOGGER_INFO, "krkor live video: %s", direct_gpu ? "D3D11" : "software");
++                }
+                 if (jpeg_pipeline) {
+                     g_string_append(launch, " imagefreeze allow-replace=TRUE ! textoverlay name=metadata_overlay ! ");
+                 }
+@@ -402,7 +421,10 @@ void video_renderer_init(logger_t *render_logger, const char *server_name, video
+                 g_string_append(launch, "_");
+                 g_string_append(launch, renderer_type[i]->codec);
+                 g_string_append(launch, videosink_options);
+-                if (video_sync && !jpeg_pipeline) {
++                if (live_tv) {
++                    g_string_append(launch, " sync=false enable-last-sample=false processing-deadline=0");
++                    sync = false;
++                } else if (video_sync && !jpeg_pipeline) {
+                     g_string_append(launch, " sync=true");
+                     sync = true;
+                 } else {

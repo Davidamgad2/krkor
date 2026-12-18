@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090d1b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="krkor">
+<title>krkor Remote</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+:root{color-scheme:dark;--base:#090d1b;--ink:#f3f6ff;--dim:#acb6d2;--line:#ffffff15;--panel:#191f33;--accent:#79ebfb;--pad:clamp(14px,4.7vw,24px)}
+body{margin:0;font:500 16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--base);-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse 80% 50% at 82% 52%,#29295166,transparent),radial-gradient(ellipse 90% 68% at 18% 30%,#11305150,transparent),linear-gradient(#0d1120,#070b18)}
+button,input{font:inherit;color:inherit;border:0;border-radius:0;background:none;padding:0;-webkit-appearance:none;appearance:none}
+button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .1s,background-color .12s,filter .12s;display:flex;justify-content:center;align-items:center;gap:7px;font-weight:600}
+button:active{transform:scale(.94);filter:brightness(1.4)}
+button:disabled{opacity:.52}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex:none;pointer-events:none}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+main{width:100%;max-width:480px;margin:auto;padding:calc(env(safe-area-inset-top) + 12px) var(--pad) calc(env(safe-area-inset-bottom) + 16px);min-height:100vh;min-height:100dvh}
+h1,h2,p{margin:0}
+h1,h2{letter-spacing:-.04em;line-height:1.12}
+p{color:var(--dim);font-size:15px;line-height:1.5}
+.brand{display:flex;align-items:center;gap:8px;font-size:27px;line-height:1;letter-spacing:-.055em;font-weight:750}
+.brand svg{width:29px;height:31px;stroke:none}
+#remote{height:100vh;height:100dvh;min-height:calc(520px + env(safe-area-inset-top) + env(safe-area-inset-bottom));max-height:850px;display:grid;grid-template-rows:auto auto auto 1fr auto auto;gap:clamp(10px,2.05vh,21px);gap:clamp(10px,2.05dvh,21px)}
+header,.toolbar,.transport,.sheet-head{display:flex;align-items:center;justify-content:space-between}
+#status{background:#ffffff08;min-height:40px;border:1px solid var(--line);font-size:13px;color:#e1e8fa;border-radius:30px;padding:0 10px 0 15px;gap:9px}
+#status svg{width:15px;height:15px;color:var(--dim)}
+#status i{background:#ffbf77;width:7px;height:7px;border-radius:50%}
+#status.online i{background:#77f5bd;box-shadow:0 0 10px #58efa657}
+.launchers{min-width:0}
+.apps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(4px,1.35vw,9px);margin:0 -2px}
+.apps button{flex-direction:column;color:#bfcae4;font-size:clamp(10px,2.9vw,12px);font-weight:550;letter-spacing:-.015em;gap:6px}
+.apps span{width:100%;aspect-ratio:1;display:grid;place-items:center;border-radius:28%;box-shadow:inset 0 0 0 1px #ffffff0d,inset 0 1px 0 #ffffff10,0 4px 8px #0002;background:linear-gradient(150deg,#252f48,#171e32)}
+.apps button[aria-current=true]{color:#9dedff}
+.apps button[aria-current=true] span{box-shadow:0 0 0 2px var(--accent),0 0 15px #74ebfd29}
+.apps span{position:relative;min-height:0;min-width:0}
+.apps span svg{position:absolute;width:56%;height:56%}
+.apps .yt{background:#fffcfc}
+.apps .nf{background:#0b0b0e}
+.apps .prime{background:linear-gradient(145deg,#143052,#021321)}
+.apps .disney{background:linear-gradient(145deg,#075061,#073742)}
+.apps .prime svg,.apps .disney svg{width:90%;height:75%;stroke:none;fill:#fff}
+.apps .files{color:#bfb3ff}
+.apps .air{color:#81e5ff}
+.apps .brave{background:linear-gradient(145deg,#ff9136,#e7431a);color:white}
+.apps .brave svg{width:63%;height:63%}
+.apps button{min-width:0;font-size:clamp(9px,2.55vw,12px)}
+#status{margin-left:auto;min-width:0;gap:6px;padding:0 9px}
+#app-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#power{order:3;border:1px solid #ff937632;color:#ffb4a6;background:#fa735512;width:42px;height:42px;border-radius:50%;margin-left:9px;flex:none}
+#power svg{width:20px;height:20px;stroke-width:2.2}
+#power.pending{background:#fda899;color:#2b0c0a;font-variant-numeric:tabular-nums;font-size:14px}
+#navigate{display:flex;gap:6px;align-items:center;margin-top:12px;min-width:0}
+#navigate input{height:42px;padding:7px 12px;border-radius:13px;flex:1}
+#navigate button{height:42px;width:46px;flex:none;background:var(--accent);color:#082134;border-radius:13px}
+#power-sheet p{font-size:15px;line-height:1.5;color:var(--dim);margin:0}
+#power-sheet .danger{background:#ffaca0;color:#360e0e}
+#power-sheet button{width:100%}
+#countdown{font-size:clamp(38px,12vw,58px);font-weight:650;letter-spacing:-.05em;line-height:1;color:#ffb4a6;font-variant-numeric:tabular-nums}
+@media(max-height:690px){#remote.browsing{gap:8px}#navigate{margin-top:8px}}
+@media(max-width:360px){.apps{gap:4px}.brand{font-size:22px;gap:6px}#status{font-size:12px}}
+.round,.mode,.volume,.pad-box{border:1px solid var(--line);background:#ffffff0a;box-shadow:inset 0 1px #ffffff04}
+.round{width:46px;height:46px;border-radius:50%;flex:none}
+.mode{display:flex;align-items:center;height:46px;border-radius:25px;padding:3px;width:min(66%,245px)}
+.mode button{flex:auto;border-radius:20px;height:100%;font-size:clamp(12px,3.35vw,14px);color:var(--dim)}
+.mode svg{height:16px;width:16px}
+.mode [aria-pressed=true]{background:#313e58;color:white;box-shadow:0 1px 6px #0004,inset 0 1px #ffffff12}
+.control{position:relative;display:grid;place-items:center;min-height:0;container-type:size}
+.dial{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(83%,34vh);width:min(88cqw,96cqh,326px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 42%,#2d3854 5%,#202a42 57%,#182036 78%);box-shadow:0 15px 30px #0306198c,0 3px 7px #02081866,inset 0 0 0 1px #ffffff12,inset 0 2px 2px #ffffff12,inset 0 -3px 4px #04091a66}
+.dial:before{content:"";position:absolute;inset:25%;border-radius:50%;background:linear-gradient(150deg,#080e20,#141d36);box-shadow:0 2px 1px #ffffff18,inset 0 3px 6px #020414c9}
+.dial button{position:absolute;width:100%;height:100%;border-radius:50%;clip-path:polygon(0 0,100% 0,50% 50%);align-items:flex-start;padding-top:9%;--turn:0deg;transform:rotate(var(--turn))}
+.dial button:active{background:#fff1}
+.dial svg{width:12%;height:13%;stroke-width:2.2}
+.dial .right{--turn:90deg}.dial .down{--turn:180deg}.dial .left{--turn:270deg}
+.dial .ok{inset:28%;width:44%;height:44%;padding:0;clip-path:none;align-items:center;background:linear-gradient(145deg,#84eeff,#89baff 46%,#a093ff 92%);box-shadow:0 5px 12px #03081399,inset 0 2px 1px #ffffff55,inset 0 -3px 4px #333ea348;color:#0d1934;font-weight:750;font-size:22px;letter-spacing:.015em}
+.dial .ok:active{background:#a3bfff;transform:scale(.94)}
+.pad-box{position:absolute;inset:1% 0;border-radius:30px;display:grid;place-content:center;text-align:center;gap:8px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:radial-gradient(#a1bdff1c 1px,transparent 1.3px) 0 0/15px 15px,linear-gradient(150deg,#25324b,#1b2339);overflow:hidden}
+.pad-box svg{width:32px;height:32px;margin:auto;color:var(--accent)}
+.pad-box p{font-size:13px;color:#c2cde5}
+.pad-box:after{content:"";width:70px;height:70px;position:absolute;top:var(--y,0);left:var(--x,0);border-radius:50%;transform:translate(-50%,-50%);opacity:0;background:radial-gradient(#9af6ff38,transparent 70%)}
+.pad-box.pressed:after{opacity:1}
+.transport button{width:17%;height:52px}
+.transport svg{width:26px;height:26px}
+.transport .play{width:clamp(55px,9.6vh,68px);height:auto;aspect-ratio:1;border-radius:50%;color:#111831;background:#f2f6ff;box-shadow:0 3px 10px #0002}
+.transport .play svg{fill:currentColor;stroke:none;width:30px;height:30px}
+.transport .seek{width:20%}
+#remote[data-service="youtube"]{--service:#ff8a72;--tint:#ffe0d6;--shade:#ff957e;--halo:#fb493636}
+#remote[data-service="netflix"]{--service:#ff697b;--tint:#ffdce4;--shade:#f67494;--halo:#e51e4b38}
+#remote[data-service="prime"]{--service:#52bbff;--tint:#cef3ff;--shade:#63a6ff;--halo:#159cfe38}
+#remote[data-service="disney"]{--service:#51ebd9;--tint:#c5fff2;--shade:#52ccdc;--halo:#19d6c932}
+#remote[data-service] #app-name,#remote[data-service] .apps button[aria-current=true]{color:var(--tint)}
+#remote[data-service] .apps button[aria-current=true] span{box-shadow:0 0 0 2px var(--service),0 0 16px var(--halo)}
+#remote[data-service] .mode [aria-pressed=true]{background:linear-gradient(var(--halo),var(--halo)),#222d45;color:var(--tint)}
+#remote[data-service] .dial .ok{color:#101426;background:linear-gradient(145deg,var(--tint),var(--service) 68%,var(--shade));box-shadow:inset 0 1px #ffffff70,0 5px 12px #02061788,0 0 24px var(--halo)}
+#remote[data-service] .dial .ok:active{background:var(--tint)}
+#remote[data-service] .transport .play{background:var(--tint)}
+#remote[data-service] .pad-box svg{color:var(--service)}
+.seek svg{width:32px;height:32px;stroke-width:1.65}
+.volume{display:flex;align-items:center;border-radius:23px}
+.volume button{height:clamp(46px,7.6vh,56px);border-radius:22px;flex:1;color:#ecf3ff}
+.volume button:active{background:#ffffff0d}
+.volume button+button:before{content:"";position:absolute;left:0;width:1px;background:#ffffff19;height:22px}
+.volume button+button{position:relative}
+.volume [data-key=mute]{font-size:14px;gap:8px}
+.volume [data-key=mute] svg{width:21px}
+.toast{margin:auto;position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 16px);width:fit-content;max-width:min(90%,420px);padding:12px 18px;border-radius:18px;box-shadow:0 8px 24px #0007;background:#e7eeff;color:#141b32;text-align:center;font-size:14px;font-weight:600;pointer-events:none;z-index:2}
+#pairing{display:flex;flex-direction:column;justify-content:center;gap:32px;max-width:405px}
+#pairing h1{font-size:34px;margin-bottom:12px}
+.stack{display:grid;gap:14px}
+input{width:100%;min-width:0;background:#090f20;padding:15px;border:1px solid #ffffff24;border-radius:15px;line-height:1.4;font-size:16px}
+#pin{font-size:28px;font-weight:650;text-align:center;letter-spacing:.32em;padding-left:calc(15px + .32em);font-variant-numeric:tabular-nums}
+.primary,.secondary{padding:14px 16px;border-radius:16px;font-weight:650;background:#ffffff10}
+.primary{background:linear-gradient(105deg,#83eafa,#a9a4ff);color:#080f25}
+.error{font-size:14px;color:#ffacac}
+dialog{margin:auto auto 0;position:fixed;inset:0 0 var(--lift,0);max-width:475px;width:100%;max-height:83vh;max-height:min(83dvh,var(--room,83dvh));overflow:auto;overscroll-behavior:contain;background:#151c30;border:1px solid var(--line);border-radius:28px 28px 0 0;padding:20px 21px max(env(safe-area-inset-bottom),24px);color:var(--ink);box-shadow:0 -12px 36px #0003}
+dialog::backdrop{background:#010411b5;backdrop-filter:blur(6px)}
+.sheet-head{margin:0 0 19px}
+.sheet-head h2{font-size:23px}
+.sheet-head .round{width:42px;height:42px}
+.sheet-head svg{width:20px;height:20px}
+dialog strong{color:#fff}
+dialog .error{margin-top:12px}
+#filelist{display:grid;gap:8px;overflow-wrap:anywhere}
+#filelist button{text-align:left;justify-content:flex-start;font-size:15px;gap:12px}
+#filelist svg{width:20px;height:20px;color:var(--accent)}
+@media(max-width:360px){.mode svg{display:none}.mode button{padding:0 4px}.mode{width:63%}.round{width:44px;height:44px}.volume [data-key=mute]{font-size:13px}}
+@media(max-height:590px){#remote{gap:9px}.apps span{max-width:48px}.transport .play{width:54px}.transport button{height:44px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+#videoQuality{display:none}
+.mode.youtube-controls{min-width:0;flex:1;max-width:280px}
+.mode.youtube-controls button{font-size:12px;padding:0 3px;min-width:0;flex:1}
+.mode.youtube-controls svg{display:none}
+.mode.youtube-controls #videoQuality{display:flex;color:#ffc7cb;align-items:center;justify-content:center;font-weight:700}
+@media(max-width:360px){.mode.youtube-controls button{font-size:10.5px}}
+</style>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<linearGradient id="glow" x1="0" x2=".75" y1=".1" y2="1"><stop stop-color="#6bf5ff"/><stop offset=".5" stop-color="#78baff"/><stop offset="1" stop-color="#a879ff"/></linearGradient>
+<symbol id="logo" viewBox="0 0 30 32"><path fill="url(#glow)" fill-rule="evenodd" d="M2 5.7Q2-1 8 2l18 10.4q6 3.6 0 7.2L8 30q-6 3-6-3.7Zm7.1 3.7v13.2L20.6 16Z"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 11q0-1 .8-1.7l7-6q1.2-1 2.4 0l7 6q.8.7.8 1.7v8a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2Z"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M3 12h18"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></symbol>
+<symbol id="dpad" viewBox="0 0 24 24"><path d="M9 9V3h6v6h6v6h-6v6H9v-6H3V9Z"/></symbol>
+<symbol id="mouse" viewBox="0 0 24 24"><path d="m3 3 17.8 7-7.4 2-2.9 8.6Z"/></symbol>
+<symbol id="keyboard" viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="3"/><path d="M5.5 9h.2m4 0h.2m4 0h.2m4 0h.2m-12.8 3h.2m4 0h.2m4 0h.2m4 0h.2M8 15.2h8"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M9 3H4a1 1 0 0 0-1 1v5m12-6h5a1 1 0 0 1 1 1v5M3 15v5a1 1 0 0 0 1 1h5m6 0h5a1 1 0 0 0 1-1v-5"/></symbol>
+<symbol id="rewind" viewBox="0 0 28 28"><path d="M6 8.5A10 10 0 1 1 4 17m2-14v5.5h5.5"/><text x="14" y="17.5" fill="currentColor" stroke="none" font-size="10" font-weight="700" text-anchor="middle">10</text></symbol>
+<symbol id="forward" viewBox="0 0 28 28"><path d="M22 8.5A10 10 0 1 0 24 17m-2-14v5.5h-5.5"/><text x="14" y="17.5" fill="currentColor" stroke="none" font-size="10" font-weight="700" text-anchor="middle">10</text></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M2 7V5.5A1.5 1.5 0 0 1 3.5 4h5L11 6.5h9A2 2 0 0 1 22 8.5V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Zm0 3h20"/></symbol>
+<symbol id="mirror" viewBox="0 0 24 24"><path d="M6.5 17H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2.5"/><path d="m12 14 6 7H6Z" fill="currentColor" stroke="none"/></symbol>
+</defs></svg>
+<main id="pairing" hidden>
+  <div class="brand"><svg><use href="#logo"/></svg>krkor</div>
+  <div><h1>Pair your remote</h1><p>Connect to the same network as your PC and enter the six digits on the krkor home screen.</p></div>
+  <form id="pair-form" class="stack">
+    <input type="text" id="pin" aria-label="Pairing code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" required pattern="[0-9]{6}">
+    <button type="submit" class="primary">Connect</button>
+    <p class="error" id="pair-error" role="alert"></p>
+  </form>
+</main>
+<main id="remote" hidden>
+  <header>
+    <button id="power" type="button" aria-label="PC power options" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.3 5.9a9 9 0 1 0 11.4 0"/></svg><span id="power-time" hidden></span></button>
+    <button type="button" id="store-open" style="height:40px;padding:0 14px;border-radius:15px;background:#293859;font-size:15px;color:#fff;font-weight:650">▦ &nbsp; Store</button>
+    <button id="status" aria-label="Connection settings"><i></i><span id="app-name">Connecting…</span><svg><use href="#up" transform="rotate(180 7.5 7.5)"/></svg></button>
+  </header>
+  <div class="launchers">
+  <nav class="apps" aria-label="Apps">
+    <button data-app="youtube"><span class="yt"><svg viewBox="0 0 32 32" style="width:67%;height:67%" stroke="none"><rect x="1" y="5.5" width="30" height="21" rx="6" fill="#f03"/><path fill="white" d="M13 11.5v9l8-4.5Z"/></svg></span>YouTube</button>
+    <button data-app="netflix"><span class="nf"><svg viewBox="0 0 20 30" stroke="none"><path fill="#b20710" d="M1 29V1h6v27Zm12-1V1h6v28Z"/><path fill="#fa1020" d="M1 1h6l12 28-6-1Z"/></svg></span>Netflix</button>
+    <button data-app="prime"><span class="prime"><svg viewBox="0 0 60 50"><text x="30" y="25" font-size="18" text-anchor="middle" letter-spacing="-1.1" font-weight="700">prime</text><path d="M13 30q16 11 33 0m-5-1 6-1-2 6" stroke="#26adff" fill="none" stroke-width="2.5"/></svg></span>Prime</button>
+    <button data-app="disney"><span class="disney"><svg viewBox="0 0 60 50"><path d="M9 19Q28 -2 50 18" stroke="#99efed" fill="none"/><text x="30" y="32" font-size="16" text-anchor="middle" letter-spacing="-1" font-style="italic" font-weight="700">Disney+</text></svg></span>Disney+</button>
+    <button id="files"><span class="files"><svg><use href="#file"/></svg></span>Files</button>
+    <button data-app="airplay"><span class="air"><svg><use href="#mirror"/></svg></span>AirPlay</button>
+    <button data-app="browser"><span class="brave"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m16.7 7.3-2.9 6.5-6.5 2.9 2.9-6.5z" fill="currentColor" stroke-width="1.1"/><circle cx="12" cy="12" r="1" stroke="none" fill="#fa631d"/></svg></span>Browser</button>
+  </nav>
+  <form id="navigate" autocomplete="off" hidden>
+    <input id="address" type="text" aria-label="Search or enter a web address" placeholder="Search or enter a web address" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" required>
+    <button type="submit" aria-label="Go"><svg viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
+  </form>
+  </div>
+  <div class="toolbar">
+    <button class="round" aria-label="Back" data-key="back"><svg><use href="#back"/></svg></button>
+    <div class="mode" role="group" aria-label="Navigation mode">
+      <button id="buttons" aria-pressed="true"><svg><use href="#dpad"/></svg>D-pad</button>
+      <button id="touch" aria-pressed="false"><svg><use href="#mouse"/></svg>Touchpad</button>
+    </div>
+    <button class="round" aria-label="Home" data-app="home"><svg><use href="#home"/></svg></button>
+  </div>
+  <div class="control">
+    <div class="dial" id="dial">
+      <button aria-label="Up" data-key="up"><svg><use href="#up"/></svg></button>
+      <button aria-label="Right" data-key="right" class="right"><svg><use href="#up"/></svg></button>
+      <button aria-label="Down" data-key="down" class="down"><svg><use href="#up"/></svg></button>
+      <button aria-label="Left" data-key="left" class="left"><svg><use href="#up"/></svg></button>
+      <button aria-label="Select" data-key="enter" class="ok">OK</button>
+    </div>
+    <div class="pad-box" id="pad" hidden>
+      <svg><use href="#mouse"/></svg>
+      <strong>Tap to click</strong><p>Drag to move · Two fingers to scroll</p>
+    </div>
+  </div>
+  <div class="transport">
+    <button id="type-button" aria-label="Type on PC"><svg><use href="#keyboard"/></svg></button>
+    <button data-key="prev" class="seek" aria-label="Back 10 seconds"><svg><use href="#rewind"/></svg></button>
+    <button data-key="play" class="play" aria-label="Play or pause"><svg viewBox="0 0 28 28"><path d="M3 5q0-1.8 1.6-.8L16 12.9q1.3 1.1 0 2.2L4.6 23.8Q3 25 3 23Z"/><rect x="18" y="5" width="3" height="18" rx="1.3"/><rect x="23" y="5" width="3" height="18" rx="1.3"/></svg></button>
+    <button data-key="next" class="seek" aria-label="Forward 10 seconds"><svg><use href="#forward"/></svg></button>
+    <button data-key="fullscreen" aria-label="Toggle full screen"><svg><use href="#full"/></svg></button>
+  </div>
+  <div class="volume">
+    <button data-key="quieter" aria-label="Volume down"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+    <button data-key="mute"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Zm14 1 5 5m0-5-5 5"/></svg>Mute</button>
+    <button data-key="louder" aria-label="Volume up"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
+  </div>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
+<dialog id="sheet" aria-labelledby="sheet-title">
+  <div class="sheet-head"><h2 id="sheet-title"></h2><button class="round" id="close" aria-label="Close"><svg><use href="#cross"/></svg></button></div>
+  <section id="power-sheet" class="stack" hidden>
+    <div id="power-confirm" class="stack">
+      <p>Save any open work first. Shutting down the PC will stop krkor and may discard unsaved changes. You’ll have 30 seconds to cancel.</p>
+      <button id="keep-on" type="button" class="secondary">Keep PC on</button>
+      <button id="shut-down" type="button" class="primary danger">Shut down PC</button>
+    </div>
+    <div id="power-counting" class="stack" hidden>
+      <div id="countdown" role="timer"></div>
+      <p id="power-message">The PC will turn off and disconnect this remote.</p>
+      <button id="cancel-shutdown" type="button" class="primary">Cancel shutdown</button>
+    </div>
+  </section>
+  <section id="file-sheet" class="stack" hidden>
+    <input type="search" id="filter" placeholder="Search files" aria-label="Search files" hidden>
+    <div id="filelist"></div>
+  </section>
+  <section id="type-sheet" hidden>
+    <form class="stack" id="type-form" autocomplete="off">
+      <p>Click a search field on the TV first. Use the PC keyboard for passwords.</p>
+      <input id="typed" placeholder="Enter text" aria-label="Text for PC" maxlength="300" required autocapitalize="off" enterkeyhint="send">
+      <button class="primary" type="submit">Send to TV</button>
+    </form>
+  </section>
+  <section id="air-sheet" class="stack" hidden>
+    <p id="air-guide">Open <strong>Control Center</strong> on your iPhone, tap <strong>Screen Mirroring</strong> and select <strong id="receiver">krkor</strong>.</p>
+    <p id="air-note">Choose Home on this remote to end mirroring. Some streaming apps block AirPlay.</p>
+    <button class="primary" id="air-home"><svg><use href="#home"/></svg>Home</button>
+  </section>
+  <section id="connection-sheet" class="stack" hidden>
+    <p id="connection"></p>
+    <button class="primary" id="refresh">Reconnect</button>
+    <button class="secondary" id="unpair">Forget this PC</button>
+  </section>
+  <p class="error" id="error" role="alert" hidden></p>
+</dialog>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const pad = $("pad"), sheet = $("sheet"), store = "krkor.remote";
+const apps = {home:"Home", youtube:"YouTube", netflix:"Netflix", prime:"Prime Video", disney:"Disney+", local:"Local files", airplay:"AirPlay", browser:"Browser"};
+let token="", info={}, online=false, pollTimer, revision=0, toastTimer, shownMessage="", panel="";
+function save(value){
+  revision++;
+  token=value;
+  try{if(value)localStorage.setItem(store,value);else localStorage.removeItem(store)}catch{}
+}
+function pairScreen(message=""){
+  save("");
+  clearTimeout(pollTimer);
+  if(sheet.open)sheet.close();
+  $("remote").hidden=true;
+  $("pairing").hidden=false;
+  $("pair-error").textContent=message;
+  $("pin").value="";
+  $("toast").hidden=true;
+  info={}; online=false;
+}
+function notify(message){
+  if(!message)return;
+  if(sheet.open){$("error").textContent=message;$("error").hidden=false;return}
+  clearTimeout(toastTimer);
+  $("toast").textContent=message;
+  $("toast").hidden=false;
+  toastTimer=setTimeout(()=>$("toast").hidden=true,3600);
+}
+async function api(path,data){
+  const secret=token, controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),path==="/action"?(data?.action==='open'&&(data?.app==='vlc'||data?.app?.startsWith('android.'))?48000:12000):6000);
+  try{
+    const headers={};
+    if(path!=="/pair")headers.Authorization="Bearer "+secret;
+    if(data)headers["Content-Type"]="application/json";
+    const res=await fetch(path,{cache:"no-store",headers,method:data?"POST":"GET",body:data?JSON.stringify(data):undefined,signal:controller.signal});
+    const body=await res.json().catch(()=>({error:"The PC returned an unexpected response."}));
+    if(secret!==token)throw new Error("Pairing changed.");
+    if(secret && (res.status===401||res.status===403)){
+      pairScreen("Enter the current PIN to reconnect.");
+      throw new Error("Pairing expired.");
+    }
+    if(!res.ok||body.error)throw new Error(body.error||"Unable to complete the request.");
+    return body;
+  }catch(e){
+    if(e.name==="AbortError"||e instanceof TypeError)throw new Error("Can’t reach krkor. Check your network and PC.");
+    throw e;
+  }finally{clearTimeout(timeout)}
+}
+function status(){
+  $("status").classList.toggle("online",online && !!info.connected);
+  $("app-name").textContent=!online?"Offline":info.connected?(info.appTitle||apps[info.app]||"Connected"):"Waiting for TV";
+  $("connection").textContent=online?(info.connected?"Connected to "+location.host+".":"The remote is paired. Waiting for the TV window on your PC."):"Can’t reach "+location.host+". Make sure krkor is running and both devices are on the same network.";
+  document.querySelectorAll(".apps button").forEach(b=>b.setAttribute("aria-current",String(online && (b.dataset.app||"local")===info.app)));
+}
+async function refresh(){
+  clearTimeout(pollTimer);
+  const rev=++revision;
+  if(!token)return false;
+  try{
+    const requestEpoch=powerEpoch;
+    const next=await api("/state");
+    if(rev!==revision)return false;
+    const changed=JSON.stringify(info.files)!==JSON.stringify(next.files);
+    info=next;online=true;
+    syncAppControls(info.app);
+    if(!powerBusy && requestEpoch===powerEpoch)syncShutdown(Number(next.shutdown)||0);
+    if(changed&&sheet.open&&panel==="file")drawFiles();
+    if(info.message&&info.message!==shownMessage)notify(info.message);
+    shownMessage=info.message;
+    return true;
+  }catch{if(rev===revision)online=false;return false}
+  finally{
+    if(rev===revision&&token){
+      if(!info.files)info.files=[];
+      status();
+      if(!document.hidden)pollTimer=setTimeout(refresh,online?4000:6500);
+    }
+  }
+}
+function start(value){
+  save(value);
+  $("pairing").hidden=true;
+  $("remote").hidden=false;
+  $("app-name").textContent="Connecting…";
+  refresh();
+}
+function getToken(){
+  const hash=new URLSearchParams(location.hash.slice(1)).get("token");
+  if(hash){history.replaceState(null,"",location.pathname+location.search);return hash}
+  try{return localStorage.getItem(store)}catch{return null}
+}
+$("pin").oninput=e=>e.target.value=e.target.value.replace(/[^0-9]/g,"").slice(0,6);
+$("pair-form").onsubmit=async e=>{
+  e.preventDefault();
+  const submit=e.currentTarget.querySelector("button");
+  submit.disabled=true;
+  $("pair-error").textContent="";
+  try{
+    const result=await api("/pair",{pin:$("pin").value});
+    if(!result.token)throw new Error("Please check your PIN.");
+    $("pin").blur(); $("pin").value="";
+    start(result.token);
+  }catch(error){$("pair-error").textContent=error.message}
+  finally{submit.disabled=false}
+};
+document.addEventListener("visibilitychange",()=>{if(document.hidden)clearTimeout(pollTimer);else refresh()});
+window.addEventListener("online",refresh);
+window.addEventListener("offline",()=>{online=false;status()});
+window.addEventListener("hashchange",()=>{const value=getToken();if(value)start(value)});
+async function action(data){
+  if(!token)return false;
+  try{
+    await api("/action",data);
+    if(["file","open"].includes(data.action)||data.key==="back")refresh();
+    return true;
+  }catch(error){if(token)notify(error.message);return false}
+}
+function show(kind,title){
+  panel=kind;
+  sheet.querySelectorAll("section").forEach(s=>s.hidden=s.id!==kind+"-sheet");
+  $("error").hidden=true;
+  $("sheet-title").textContent=title;
+  if(!sheet.open)sheet.showModal();
+  sheet.scrollTop=0;
+}
+$("close").onclick=()=>sheet.close();
+sheet.addEventListener("click",e=>{if(e.target===sheet && e.clientY<sheet.getBoundingClientRect().top)sheet.close()});
+sheet.onclose=()=>{$("typed").value="";panel=""};
+function viewport(){
+  const v=window.visualViewport;
+  if(!v)return;
+  sheet.style.setProperty("--lift",Math.max(0,window.innerHeight-v.height-v.offsetTop)+"px");
+  sheet.style.setProperty("--room",Math.floor(v.height*.94)+"px");
+}
+window.visualViewport?.addEventListener("resize",viewport);
+viewport();
+$("status").onclick=()=>{status();show("connection","Connection")};
+$("refresh").onclick=async()=>{if(await refresh())sheet.close();else if(token)notify("Unable to reach krkor. Try again in a moment.")};
+$("unpair").onclick=()=>pairScreen();
+$("type-button").onclick=()=>{show("type","Type on TV");$("typed").focus()};
+$("type-form").onsubmit=async e=>{
+  e.preventDefault();
+  const btn=e.currentTarget.querySelector("button");
+  btn.disabled=true;
+  if(await action({action:"text",text:$("typed").value})&&panel==="type")sheet.close();
+  btn.disabled=false;
+};
+function drawFiles(){
+  const files=info.files||[], list=$("filelist"), filter=$("filter");
+  filter.hidden=files.length<8;
+  const term=filter.hidden?"":filter.value.toLowerCase().trim();
+  const visible=files.filter(f=>f.title.toLowerCase().includes(term));
+  list.replaceChildren();
+  if(!visible.length){
+    const p=document.createElement("p");
+    p.textContent=files.length?"No matching files.":"Add files to the Media folder on your PC.";
+    list.append(p);
+  }
+  for(const f of visible){
+    const button=document.createElement("button");
+    button.className="secondary";
+    button.append($("files").querySelector("svg").cloneNode(true),document.createTextNode(f.title));
+    button.onclick=async()=>{if(await action({action:"file",id:f.id})&&panel==="file")sheet.close()};
+    list.append(button);
+  }
+}
+$("filter").oninput=drawFiles;
+$("files").onclick=()=>{$("filter").value="";drawFiles();show("file","Local files");refresh()};
+let powerUntil=0,powerBusy=false,powerEpoch=0,powerTick;
+function paintShutdown(){
+  const seconds=Math.max(0,Math.ceil((powerUntil-Date.now())/1000));
+  const pending=powerUntil>0;
+  $("power").classList.toggle("pending",pending);
+  $("power").querySelector("svg").style.display=pending?"none":"";
+  $("power").setAttribute("aria-label",pending?"View scheduled PC shutdown":"PC power options");
+  $("power-time").hidden=!pending;
+  $("power-time").textContent=seconds+"s";
+  $("power-confirm").hidden=pending;
+  $("power-counting").hidden=!pending;
+  $("countdown").textContent=seconds+"s";
+  $("power-message").textContent=seconds?"The PC will turn off and disconnect this remote.":"The cancellation window has ended.";
+  $("cancel-shutdown").disabled=powerBusy||!seconds;
+  if(panel==="power")$("sheet-title").textContent=pending?"PC shutdown scheduled":"Shut down PC?";
+  if(!seconds)clearInterval(powerTick);
+}
+function syncShutdown(seconds){
+  const wasPending=powerUntil>0;
+  if(seconds>0){
+    const deadline=Date.now()+seconds*1000;
+    powerUntil=wasPending?Math.min(powerUntil,deadline):deadline;
+    if(!wasPending){
+      show("power","PC shutdown scheduled");
+      powerTick=setInterval(paintShutdown,250);
+    }
+  }else if(wasPending){
+    powerUntil=0;
+    if(panel==="power" && sheet.open)sheet.close();
+  }
+  paintShutdown();
+}
+$("power").onclick=()=>{
+  show("power",powerUntil?"PC shutdown scheduled":"Shut down PC?");
+  paintShutdown();
+  if(!powerUntil)$("keep-on").focus();
+};
+$("keep-on").onclick=()=>sheet.close();
+$("shut-down").onclick=async()=>{
+  if(powerBusy||powerUntil||!sheet.open||panel!=="power")return;
+  powerBusy=true;
+  powerEpoch++;
+  $("shut-down").disabled=true;
+  const sent=await action({action:"shutdown",confirm:"SHUT DOWN PC"});
+  powerBusy=false;
+  powerEpoch++;
+  $("shut-down").disabled=false;
+  if(sent)syncShutdown(30);
+  refresh();
+};
+$("cancel-shutdown").onclick=async()=>{
+  if(powerBusy||!powerUntil||!sheet.open||panel!=="power")return;
+  powerBusy=true;
+  powerEpoch++;
+  $("cancel-shutdown").disabled=true;
+  const sent=await action({action:"cancelShutdown"});
+  powerBusy=false;
+  powerEpoch++;
+  if(sent){
+    syncShutdown(0);
+    notify("Shutdown canceled");
+  }else paintShutdown();
+  refresh();
+};
+function syncAppControls(app){
+  const remote=$("remote"),active=app==="browser";
+  if(["youtube","netflix","prime","disney"].includes(app)){
+    if(remote.dataset.service!==app)mode(false);
+    remote.dataset.service=app;
+  }else delete remote.dataset.service;
+  if(info?.appTitle&&!["youtube","netflix","prime","disney"].includes(app)&&remote.dataset.storeApp!==app)mode(true);
+  remote.dataset.storeApp=app;
+  if(active && $("navigate").hidden)mode(true);
+  $("navigate").hidden=!active;
+  $("remote").classList.toggle("browsing",active);
+}
+$("navigate").onsubmit=async e=>{
+  e.preventDefault();
+  const address=$("address"),go=$("navigate").querySelector("button");
+  const text=address.value.trim();
+  if(!text||go.disabled||$("navigate").hidden)return;
+  go.disabled=true;
+  address.blur();
+  if(await action({action:"navigate",text})){
+    if(address.value.trim()===text)address.value="";
+    mode(true);
+  }
+  go.disabled=false;
+};
+function mode(useTouch){
+  pad.hidden=!useTouch;
+  $("dial").hidden=useTouch;
+  $("touch").setAttribute("aria-pressed",String(useTouch));
+  $("buttons").setAttribute("aria-pressed",String(!useTouch));
+}
+$("touch").onclick=()=>mode(true);
+$("buttons").onclick=()=>mode(false);
+$("air-home").onclick=async()=>{if(await action({action:"open",app:"home"})&&panel==="air")sheet.close()};
+document.querySelectorAll("[data-app]").forEach(btn=>btn.onclick=async()=>{
+  const app=btn.dataset.app;
+  if(app==="airplay"){
+    show("air","AirPlay");
+    $("receiver").textContent=info.name||"krkor";
+    $("air-guide").hidden=info.airplay===false;
+    $("air-note").textContent=info.airplay===false?"The AirPlay receiver is unavailable. Check the setup on your PC.":"Choose Home on this remote to end mirroring. Some streaming apps block AirPlay.";
+    if(info.airplay===false||info.app==="airplay")return;
+  }
+  btn.disabled=true;
+  const sent=await action({action:"open",app});
+  btn.disabled=false;
+  if(sent){
+    mode(app==="browser");
+    syncAppControls(app);
+  }
+});
+document.querySelectorAll("[data-key]").forEach(btn=>{
+  const key=btn.dataset.key;
+  const press=()=>action({action:"key",key});
+  let hold, repeated=false;
+  btn.onclick=e=>{if(!repeated||!e.detail)press()};
+  if(!["louder","quieter","up","down","left","right"].includes(key))return;
+  btn.onpointerdown=e=>{
+    if(!e.isPrimary)return;
+    repeated=false;
+    btn.setPointerCapture(e.pointerId);
+    const tick=async()=>{
+      repeated=true;
+      if(await press()&&btn.hasPointerCapture(e.pointerId))hold=setTimeout(tick,115);
+    };
+    hold=setTimeout(tick,350);
+  };
+  btn.onlostpointercapture=()=>clearTimeout(hold);
+});
+// One authenticated input stream. Coalesce movement by display frame, not by network round-trip.
+let dx=0,dy=0,scroll=0,busy=false,click=false,gesture=null;
+let padSocket=null,socketToken="",nextConnect=0,framePending=false,padPong=0;
+function connectPad(){
+  if(document.hidden||!token){
+    padSocket?.close();padSocket=null;
+    return;
+  }
+  if(padSocket&&socketToken!==token){padSocket.close();padSocket=null;nextConnect=0}
+  if(padSocket||Date.now()<nextConnect)return;
+  nextConnect=Date.now()+2200;
+  try{
+    const ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/pad",["krkor-pad","key-"+token]);
+    padSocket=ws;socketToken=token;
+    ws.onopen=()=>{padPong=Date.now();drain()};
+    ws.onmessage=()=>padPong=Date.now();
+    ws.onclose=()=>{if(padSocket===ws)padSocket=null};
+    ws.onerror=()=>ws.close();
+  }catch{padSocket=null}
+}
+setInterval(()=>{
+  connectPad();
+  if(padSocket?.readyState===1){
+    if(Date.now()-padPong>25000){padSocket.close();padSocket=null}
+    else padSocket.send("ping")
+  }
+},8500);
+document.addEventListener("visibilitychange",connectPad);
+setTimeout(connectPad,800);
+function drain(){
+  if(busy||!token||framePending)return;
+  framePending=true;
+  requestAnimationFrame(flushPad)
+}
+function flushPad(){
+  framePending=false;
+  if(busy||!token)return;
+  connectPad();
+  const live=padSocket?.readyState===1;
+  if(live&&padSocket.bufferedAmount>650){drain();return}
+  const take=n=>Math.sign(n)*Math.min(320,Math.abs(Math.trunc(n)));
+  let command;
+  if(Math.abs(dx)>=1||Math.abs(dy)>=1){
+    command={action:"pointer",dx:take(dx),dy:take(dy)};dx-=command.dx;dy-=command.dy;
+  }else if(Math.abs(scroll)>=1){
+    command={action:"scroll",dy:take(scroll)};scroll-=command.dy;
+  }else if(click){command={action:"click"};click=false}
+  if(!command)return;
+  if(live){
+    try{
+      padSocket.send(JSON.stringify(command));
+      if(Math.abs(dx)>=1||Math.abs(dy)>=1||Math.abs(scroll)>=1||click)drain();
+      return
+    }catch{padSocket.close();padSocket=null}
+  }
+  busy=true;
+  action(command).then(ok=>{
+    busy=false;
+    if(!ok){dx=dy=scroll=0;click=false}
+    drain();
+  });
+}
+function point(touches){
+  const a=touches[0], b=touches[1]||a;
+  return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2};
+}
+function feedback(p){
+  const r=pad.getBoundingClientRect();
+  pad.style.setProperty("--x",p.x-r.left+"px");
+  pad.style.setProperty("--y",p.y-r.top+"px");
+}
+pad.addEventListener("touchstart",e=>{
+  // Reveal the click location as soon as a finger lands, even before it moves.
+  if(e.touches.length===1){
+    connectPad();
+    const hover={action:"pointer",dx:0,dy:0};
+    if(padSocket?.readyState===1)padSocket.send(JSON.stringify(hover));
+    else if(info&&(info.appTitle||info.app==="browser"))void action(hover);
+  }
+  e.preventDefault();
+  const p=point(e.touches);
+  gesture={p,time:performance.now(),travel:0,multi:e.touches.length>1};
+  feedback(p);
+  pad.classList.add("pressed");
+},{passive:false});
+pad.addEventListener("touchmove",e=>{
+  e.preventDefault();
+  if(!gesture)return;
+  const p=point(e.touches),x=p.x-gesture.p.x,y=p.y-gesture.p.y,len=Math.hypot(x,y);
+  feedback(p);
+  gesture.p=p;
+  gesture.travel+=len;
+  if(gesture.multi){
+    if(e.touches.length>=2)scroll-=y*2.7;
+  }else if(gesture.travel>=3){
+    const gain=1.04+3.25*(1-Math.exp(-len/9));
+    dx+=x*gain;dy+=y*gain;
+  }
+  drain();
+},{passive:false});
+function endGesture(e){
+  if(e.touches.length)return;
+  if(e.type==="touchend"&&gesture&&!gesture.multi&&gesture.travel<6&&performance.now()-gesture.time<380){click=true;drain()}
+  gesture=null;
+  pad.classList.remove("pressed");
+}
+pad.addEventListener("touchend",endGesture);
+pad.addEventListener("touchcancel",endGesture);
+pad.oncontextmenu=e=>e.preventDefault();
+const initial=getToken();
+if(initial)start(initial);else pairScreen();
+</script>
+<script>
+(()=>{
+  const modes=document.getElementById('touch').parentElement;
+  const quality=document.createElement('button');
+  quality.type='button';quality.id='videoQuality';quality.textContent='Quality';
+  quality.setAttribute('aria-label','Choose YouTube video quality on the TV');
+  modes.append(quality);
+  quality.addEventListener('click',()=>{
+    document.getElementById('buttons').click();
+    action({action:'key',key:'quality'})
+  });
+  function update(){modes.classList.toggle('youtube-controls',info?.app==='youtube')}
+  update();setInterval(update,600);
+})();
+</script>
+</body>
+</html>

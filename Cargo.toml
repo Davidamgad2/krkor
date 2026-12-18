@@ -1,0 +1,49 @@
+[package]
+name = "krkor"
+version = "0.1.0"
+edition = "2021"
+build = "build.rs"
+
+[[bin]]
+name = "krkor"
+path = "src/main.rs"
+
+[[bin]]
+name = "krkor-portable"
+path = "src/portable.rs"
+
+[build-dependencies]
+flate2 = "1"
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", default-features = false, features = ["wry", "common-controls-v6", "unstable"] }
+tiny_http = "0.12"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+if-addrs = "0.13"
+base64 = "0.22"
+rand = "0.8"
+serde_json = "1"
+windows = {version = "0.62", features=["Win32_System_Com"]}
+webview2-com = "0.39"
+tungstenite = "0.26"
+flate2 = "1"
+url = "2"
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_Threading","Win32_System_Power", "Win32_UI_WindowsAndMessaging"] }
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.dev]
+debug = 0
+incremental = false
+
+[profile.release]
+opt-level = 1
+strip = true
+lto = false
+codegen-units = 16
+
+[profile.tv]
+inherits = "release"

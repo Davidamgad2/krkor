@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>krkor</title>
+<style>
+*{box-sizing:border-box}
+:root{font-family:"Segoe UI Variable Display","Segoe UI",Arial,sans-serif;color:#f8f9ff;background:#080d1c;--u:min(1vw,1.78vh)}
+body,h1,h2,p{margin:0}
+body{min-height:100vh;overflow:hidden;user-select:none}
+button{font:inherit;cursor:pointer;color:inherit;border:0;background:none}
+button:focus-visible{outline:3px solid #a7ebff;outline-offset:4px}
+[hidden]{display:none!important}
+svg{display:block}
+.scene{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+main{display:grid;grid-template-rows:13% 51% 36%;width:100%;height:100vh;padding:0 5.3vw}
+header,.brand,.clock,.section,.keys,.caption,.pair-title,.back,.player-top,.steps{display:flex;align-items:center}
+header,.section{justify-content:space-between}
+.brand{font-size:calc(2.5 * var(--u));line-height:1;font-weight:700;letter-spacing:-.055em;gap:.28em}
+.brand svg{width:1.08em;height:1.08em}
+.clock{gap:1.1em;font-size:calc(1.14 * var(--u));font-variant-numeric:tabular-nums;font-weight:500}
+#date{color:#d7def2}
+#time{font-size:1.32em;font-weight:600;letter-spacing:-.02em;padding-left:.84em;line-height:1.05;border-left:1px solid #ffffff50}
+.window{display:flex;gap:.45em}
+.window button{display:grid;place-items:center;padding:.47em;background:#f1f6ff0a;border:1px solid #cbdafe40;border-radius:50%}
+.window button:hover{background:#f1f6ff24}
+#quit:hover{background:#dc355f}
+.window svg{width:1.17em;height:1.17em;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;fill:none}
+.hero{display:flex;align-items:center;justify-content:space-between}
+.welcome{padding-bottom:1vh}
+h1{font-size:calc(6.15 * var(--u));line-height:1.025;font-weight:650;letter-spacing:-.062em}
+h1 span{background:linear-gradient(100deg,#b0efff,#c9c2ff 74%,#fed1f4);background-clip:text;color:transparent}
+.subtitle{font-size:calc(1.43 * var(--u));line-height:1.45;color:#dae1f6;margin-top:1.12em;letter-spacing:-.012em;max-width:22em;text-wrap:balance}
+.pair{font-size:calc(1.02 * var(--u));width:16.6em;padding:1.23em .55em 1.1em;display:flex;flex-direction:column;align-items:center;border:1px solid #dce4ff40;border-radius:1.45em;background:linear-gradient(145deg,#233457cf,#0d142ce8);box-shadow:0 1em 3em #060a2040;backdrop-filter:blur(18px)}
+.pair-title{font-size:1.14em;font-weight:600;gap:.45em;line-height:1.15}
+.pair-title svg{width:.85em;height:1.1em;color:#afe7ff}
+.pair.live .pair-title::before{content:"";width:.47em;height:.47em;border-radius:50%;background:#74f7dc;box-shadow:0 0 .65em #68f7e480}
+.live .pair-title svg{display:none}
+.qr{width:10.7em;height:10.7em;background:#fff;display:grid;place-items:center;border-radius:.67em;overflow:hidden;margin:.99em 0 .8em;padding:.29em}
+.qr img{width:100%;height:100%;image-rendering:pixelated}
+#waiting{font-size:.96em;color:#394261;text-align:center;padding:0 1em;line-height:1.5}
+#address{max-width:100%;letter-spacing:.005em;white-space:nowrap;font-weight:500;color:#dce7ff;font-variant-numeric:tabular-nums;user-select:text}
+#pinRow{display:flex;align-items:baseline;gap:.64em;margin-top:.48em;color:#bdd1ea;font-size:.87em;font-weight:600;letter-spacing:.08em}
+#pin{font-size:1.39em;letter-spacing:.16em;font-weight:600;color:white;line-height:1.2;font-variant-numeric:tabular-nums}
+.library{display:flex;flex-direction:column;justify-content:center;padding-bottom:3.2vh}
+.section{margin-bottom:calc(1.55 * var(--u))}
+h2{font-size:calc(1.85 * var(--u));font-weight:600;letter-spacing:-.025em}
+.keys{font-size:calc(1 * var(--u));gap:.58em;color:#c8d1e9}
+kbd{font:inherit;line-height:1.28;padding:.06em .53em;border:1px solid #c2d3ff59;border-radius:.4em;background:#dbe2ff0d;color:#ebf2ff}
+kbd+kbd{margin-left:-.34em}
+.choose{margin-right:.9em}
+.apps{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:1.32vw}
+.tile{border-radius:calc(1.18 * var(--u));position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:calc(8.65 * var(--u));box-shadow:inset 0 0 0 1px #ffffff18,0 .5em 1.2em #05091944;transition:transform .18s,box-shadow .18s;padding:0;outline:0}
+.tile::after{content:"";position:absolute;inset:calc(-.41 * var(--u));border-radius:calc(1.5 * var(--u));border:calc(.21 * var(--u)) solid transparent;transition:border-color .16s}
+.tile.selected{transform:scale(1.035);box-shadow:0 0 2.2vw #89b4ff38}
+.tile.selected::after{border-color:#f5fcff}
+.tile:focus-visible{outline:0}
+.tile:hover{filter:brightness(1.08)}
+.tile:active{transform:scale(.985)}
+.tile svg{width:77%;height:60%}
+.youtube{background:#fbfcff}
+.netflix{background:linear-gradient(145deg,#211a24,#0c0c10 66%)}
+.prime{background:linear-gradient(140deg,#1454a9,#053480 65%,#062b70)}
+.disney{background:radial-gradient(ellipse at 80% 0%,#058a94,#074055 68%,#04263f)}
+.files,.airplay,.brave{flex-direction:column;gap:calc(.64 * var(--u));font-size:calc(1.25 * var(--u));letter-spacing:-.012em;font-weight:600}
+.files{background:linear-gradient(145deg,#483570,#281d49)}
+.airplay{background:linear-gradient(145deg,#204c70,#142945)}
+.files svg,.airplay svg{width:25%;height:33%}
+.brave{background:linear-gradient(145deg,#ff7848,#df3c14)}
+.brave svg{width:29%;height:37%}
+.layer{position:fixed;inset:0;z-index:3;display:grid;place-items:center;background:#050b1aa6;backdrop-filter:blur(14px)}
+.instructions{position:relative;padding:calc(3.2 * var(--u));border-radius:1.75em;border:1px solid #cadaff36;background:linear-gradient(140deg,#192544,#0d1529);box-shadow:0 1em 4em #02030e80;font-size:calc(1.37 * var(--u));min-width:28em}
+.instructions h2{font-size:1.8em;margin-bottom:1em}
+.steps{gap:.85em;margin:1em 0;line-height:1.42}
+.steps b{display:grid;place-items:center;flex-shrink:0;width:2em;height:2em;border-radius:50%;background:#28466b;color:#c5efff}
+.steps strong{font-weight:600;color:#a0eaff}
+#airpin{font-size:1.13em;letter-spacing:.13em;font-variant-numeric:tabular-nums}
+.dismiss{display:block;background:#e9f6ff;color:#051b33;font-weight:600;padding:.6em 1.45em;border-radius:2em;margin:1.8em auto 0}
+#shutdown{z-index:9;inset:0;margin:auto;padding:0;color:#f8f9ff;background:transparent;border:none;border-radius:calc(2 * var(--u));text-align:center}
+#shutdown::backdrop{background:#050b1ace;backdrop-filter:blur(14px)}
+#shutdown h2{margin-bottom:.5em}
+#shutdown p{color:#d5deef}
+#shutdown .dismiss{margin-top:1.4em}
+#shutdown svg{margin:0 auto .8em;width:2.35em;height:2.35em;color:#ffc6aa}
+#seconds{color:#ffc6aa;font-size:3.6em;font-variant-numeric:tabular-nums;line-height:1.4}
+#allowPlay{position:absolute;bottom:16%;justify-self:center;box-shadow:0 .5em 2em #01091bcc;font-size:max(16px,calc(1.3 * var(--u)))}
+#player{background:#000;backdrop-filter:none}
+video{display:block;width:100%;height:100vh;object-fit:contain}
+.player-top{position:absolute;inset:0 0 auto;gap:1em;font-size:calc(1.4 * var(--u));padding:1.3em 2em 3em;background:linear-gradient(#000d,transparent);transition:opacity .24s;pointer-events:none}
+.back{pointer-events:auto;gap:.45em;font-weight:600;background:#24344cc4;color:white;border-radius:4em;padding:.5em .95em}
+.back svg{width:1em;height:1em}
+#title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idle{cursor:none}
+.idle .player-top:not(:focus-within){opacity:0}
+.idle .player-top button{pointer-events:none}
+#toast{position:fixed;bottom:5%;left:50%;max-width:80vw;transform:translateX(-50%);z-index:6;text-align:center;background:#19273ef7;border:1px solid #c3d2ff52;box-shadow:0 .5em 2em #05091880;border-radius:.8em;padding:.7em 1.2em;font-size:max(16px,calc(1.3 * var(--u)));color:#f1f6ff}
+@media (max-aspect-ratio: 4/3){
+ :root{--u:1.2vw}
+ .library{justify-content:start;padding-top:3vh}
+ .apps{grid-template-columns:repeat(4,minmax(0,1fr));gap:2.5vw}
+ .tile{height:min(11vh,14vw)}
+ .files,.airplay,.brave{font-size:2vw}
+ .pair{font-size:1.5vw}
+ .welcome{max-width:48vw}
+ .scene{height:88%}
+ .clock,.keys{font-size:1.5vw}
+}
+@media (max-aspect-ratio: 4/5){
+ :root{--u:1.4vw}
+ main{grid-template-rows:10% 45% 45%}
+ .pair{font-size:2.05vw}
+ .brand,h2{font-size:4.9vw}
+ .welcome{max-width:52vw}
+ .subtitle{font-size:2.9vw}
+ .clock,.keys{font-size:2.2vw}
+ .tile{height:17vw}
+ .files,.airplay,.brave{font-size:2.8vw}
+ .section{margin-bottom:4vw}
+ .scene{height:65%}
+ .instructions{font-size:2.8vw}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#splash{position:fixed;inset:0;z-index:4;display:grid;place-items:center;background:radial-gradient(ellipse at center,var(--shine),transparent 68%),var(--base);animation:openFade .19s ease-out both;isolation:isolate}
+#splash[data-app=youtube]{--base:#100c13;--shine:#4c121b;--tint:#ff365d}
+#splash[data-app=netflix]{--base:#060609;--shine:#380b12;--tint:#f21226}
+#splash[data-app=prime]{--base:#030d24;--shine:#104e93;--tint:#72dfff}
+#splash[data-app=disney]{--base:#031227;--shine:#056071;--tint:#85f4ff}
+#splash[data-app=browser]{--base:#190d14;--shine:#8c321e;--tint:#ff8c46}
+#splash[data-app=youtube] text{fill:#fff}
+#splashMark{display:flex;align-items:center;justify-content:center;gap:.28em;font-size:calc(5.25 * var(--u));font-weight:680;letter-spacing:-.06em;animation:openMark .52s cubic-bezier(.18,.76,.22,1) both}
+#splashMark svg{width:calc(26 * var(--u));height:calc(13 * var(--u));font-weight:400;letter-spacing:normal}
+#splash[data-app=browser] svg{width:1.26em;height:1.36em}
+#splashProgress{position:absolute;top:66%;border-radius:1em;height:max(3px,calc(.24 * var(--u)));width:calc(12 * var(--u));background:#ffffff21;overflow:hidden}
+#splashProgress::after{content:"";display:block;background:var(--tint);border-radius:1em;width:53%;height:100%;animation:openProgress 1.3s ease-in-out infinite}
+#splash small{position:absolute;bottom:6%;font-size:calc(1.65 * var(--u));color:#ffffffab;font-weight:650;letter-spacing:-.05em}
+@keyframes openProgress{from{transform:translateX(-110%)}to{transform:translateX(200%)}}
+@keyframes openFade{from{opacity:0}}
+@keyframes openMark{from{opacity:0;transform:scale(.87) translateY(.1em)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#splash,#splashMark,#splashProgress::after{animation:none}}
+html,body,*,*::before,*::after{cursor:none!important}
+</style>
+</head>
+<body>
+<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1">
+   <stop stop-color="#0b1739"/><stop offset=".25" stop-color="#293a79"/><stop offset=".46" stop-color="#7461a8"/><stop offset=".61" stop-color="#d980ad"/><stop offset=".76" stop-color="#ffaf91"/><stop offset="1" stop-color="#6873a7"/>
+  </linearGradient>
+  <linearGradient id="fog" x2="0" y2="1">
+   <stop stop-color="#080d1c" stop-opacity="0"/><stop offset=".5" stop-color="#080d1c" stop-opacity=".5"/><stop offset=".95" stop-color="#080d1c"/>
+  </linearGradient>
+  <linearGradient id="shade">
+   <stop stop-color="#080e21" stop-opacity=".95"/><stop offset=".21" stop-color="#0a1025" stop-opacity=".9"/><stop offset=".42" stop-color="#0c1327" stop-opacity=".38"/><stop offset=".564" stop-color="#101833" stop-opacity="0"/><stop offset=".74" stop-color="#0b1530" stop-opacity=".12"/><stop offset="1" stop-color="#08122c" stop-opacity=".91"/>
+  </linearGradient>
+  <radialGradient id="glow"><stop stop-color="#fff9d3" stop-opacity=".85"/><stop offset=".3" stop-color="#ffb779" stop-opacity=".49"/><stop offset=".62" stop-color="#ff9d9a" stop-opacity=".23"/><stop offset="1" stop-color="#ff88c8" stop-opacity="0"/></radialGradient>
+  <linearGradient id="moon" x2="0" y2="1"><stop stop-color="#fffde9"/><stop offset=".55" stop-color="#ffe9c3"/><stop offset="1" stop-color="#ffc39f"/></linearGradient>
+  <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#e3acca"/><stop offset=".38" stop-color="#7067ab"/><stop offset="1" stop-color="#162657"/></linearGradient>
+  <linearGradient id="reflect"><stop stop-color="#ffb594" stop-opacity="0"/><stop offset=".5" stop-color="#ffde9b"/><stop offset="1" stop-color="#ffa3bd" stop-opacity="0"/></linearGradient>
+  <linearGradient id="ridge" x2="0" y2="1"><stop stop-color="#424681"/><stop offset="1" stop-color="#655c97"/></linearGradient>
+  <linearGradient id="plume"><stop stop-color="#f295b8" stop-opacity="0"/><stop offset=".55" stop-color="#ffd0ba" stop-opacity=".67"/><stop offset="1" stop-color="#febaa1" stop-opacity="0"/></linearGradient>
+  <path id="pine" d="M0 0 -6 19 -3 17 -12 32 -7 30 -15 47 -9 45 -19 65 -12 62 -23 80 -16 78 -28 95 -3 92 -3 104 3 104 3 92 24 94 16 78 22 80 12 61 18 64 10 46 15 48 7 30 11 33 4 18 6 20Z"/>
+ </defs>
+ <path fill="#080d1c" d="M0 0h1600v900H0z"/>
+ <path fill="url(#sky)" d="M0 0H1600V570H0Z"/>
+ <g id="stars" fill="#fff"/>
+ <circle cx="903" cy="287" r="327" fill="url(#glow)"/>
+ <circle cx="903" cy="287" r="145" fill="url(#glow)"/>
+ <circle cx="903" cy="287" r="77" fill="url(#moon)"/>
+ <g fill="url(#plume)">
+  <path d="M442 214 Q583 217 646 235 L707 236 761 242 636 239 521 231 423 222Z"/>
+  <path d="M463 283 611 289 604 285 754 300 828 310 704 301 464 296Z"/>
+  <path d="M861 300 965 286 990 285 1046 278 1180 270 1070 289Z"/>
+  <path d="M755 327 825 327 878 333 998 336 924 341 846 333 674 332Z"/>
+  <path d="M1047 250 1103 240 1181 233 1204 225 1311 213 1231 239Z"/>
+  <path d="M539 243 687 254 739 261 691 258Z"/>
+ </g>
+ <g fill="none" stroke="#ffe8d2" stroke-linecap="round" opacity=".57">
+  <path d="M1057 143l57-31" stroke-width="1.3"/><circle cx="1057" cy="143" r="1.45" fill="#fff"/>
+  <path d="M776 199l28 1M563 277l171 13M966 315l90-7"/>
+ </g>
+ <path d="M0 357 440 300 607 361 651 350 688 369 735 356 751 358 780 345 801 360 812 356 845 375 868 370 889 380 935 362 955 368 984 344 1011 359 1039 353 1128 301 1297 362 1600 333V468H0Z" fill="#a56495"/>
+ <path d="M0 310 438 264 556 349 608 331 664 365 727 380 736 393 767 389 810 402 854 397 884 409 931 396 971 381 992 367 1018 374 1059 343 1080 334 1094 322 1139 334 1212 268 1600 223V476H0Z" fill="#795492"/>
+ <path d="M0 353 416 325 460 297 473 297 508 265 565 330 585 332 618 365 671 377 701 402 721 398 786 413 804 423 871 435 934 419 968 401 990 402 1044 379 1071 382 1091 370 1126 363 1191 311 1223 303 1307 231 1600 285V455H0Z" fill="url(#ridge)"/>
+ <path fill="url(#lake)" d="M0 439H1600V661H0Z"/>
+ <path fill="url(#reflect)" opacity=".69" d="M815 439H993L1078 606H739Z"/>
+ <g id="ripples" stroke-linecap="round"/>
+ <path d="M0 223 405 309 478 357 503 355 539 375 552 376 573 398 621 404 645 428 704 435 743 447 774 453 724 460 671 464 425 459H0Z" fill="#2f356b"/>
+ <path d="M1600 291 1270 344 1229 364 1187 395 1161 391 1118 411 1064 422 1045 435 987 448 968 458 1123 467 1600 472Z" fill="#323569"/>
+ <g fill="#18264d">
+  <path d="M0 370 518 390 690 456 752 461 829 480 659 487 0 526Z"/>
+  <path d="M1600 212 1210 390 1120 446 1104 473 975 491 1121 507 1600 536Z"/>
+  <g id="hills"/>
+ </g>
+ <g fill="#0d1733">
+  <path d="M0 390 457 384 582 455 739 500 849 573 954 554 1097 486 1245 426 1420 325 1600 329 1600 699H0Z"/>
+  <g id="forest"/>
+ </g>
+ <path fill="url(#shade)" d="M0 0H1600V698H0Z"/>
+ <path fill="url(#fog)" d="M0 400H1600V700H0Z"/>
+</svg>
+<main id="home">
+ <header>
+  <div class="brand">
+   <svg viewBox="0 0 42 42" aria-hidden="true">
+    <defs><linearGradient id="brandGrad" x2=".85" y2="1"><stop stop-color="#83f8ff"/><stop offset=".53" stop-color="#8aafff"/><stop offset="1" stop-color="#b76cff"/></linearGradient></defs>
+    <path d="M4 8Q4 -1 12 3L36 16Q44 21 36 26L12 39Q4 43 4 34Z M13 13V29L28 21Z" fill="url(#brandGrad)" fill-rule="evenodd"/>
+    <path d="M4 8Q4 -1 12 3L18 6 4 34Z" fill="#8ff8ff" opacity=".65"/>
+    <path d="M13 29 28 21 37 25 12 39Q4 43 4 34Z" fill="#be9fff" opacity=".53"/>
+   </svg>krkor
+  </div>
+  <div class="clock">
+   <span id="date"></span><time id="time"></time>
+   <div class="window">
+    <button id="expand" title="Toggle full screen (F11)" aria-label="Toggle full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
+    <button id="quit" title="Close krkor" aria-label="Close krkor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L19 19M5 19L19 5"/></svg></button>
+   </div>
+  </div>
+ </header>
+ <div class="hero">
+  <div class="welcome">
+   <h1>What’s on<br><span>tonight?</span></h1>
+   <p class="subtitle">Choose an app, play a file or mirror your iPhone.</p>
+  </div>
+  <aside class="pair" id="pair">
+   <div class="pair-title">
+    <svg viewBox="0 0 16 22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="1.8" y="1.3" width="12.4" height="19.4" rx="3"/><path d="M6 17.5h4" stroke-linecap="round"/></svg>
+    <span id="pairText">Scan for remote</span>
+   </div>
+   <div class="qr"><img hidden id="qr" alt="Scan with your iPhone camera to open the remote"><span id="waiting">Connecting…</span></div>
+   <div id="address"></div>
+   <div id="pinRow">PIN <span id="pin">••••••</span></div>
+  </aside>
+ </div>
+ <section class="library">
+  <div class="section">
+   <h2>Apps &amp; media</h2>
+   <div class="keys"><kbd>←</kbd><kbd>→</kbd><span class="choose">Choose</span><kbd>Enter</kbd>Open</div>
+  </div>
+  <div class="apps">
+   <button class="tile youtube selected" data-app="youtube" aria-label="YouTube">
+    <svg viewBox="0 0 177 52" aria-hidden="true">
+     <rect x="0" y="6" width="58" height="40" rx="10" fill="#f03"/><path d="M23 17 39 26 23 35Z" fill="white"/>
+     <text x="64" y="42" textLength="111" lengthAdjust="spacingAndGlyphs" font-family="Impact,Arial,sans-serif" font-size="41" letter-spacing="-1.4" fill="#111">YouTube</text>
+    </svg>
+   </button>
+   <button class="tile netflix" data-app="netflix" aria-label="Netflix">
+    <svg viewBox="0 0 204 66" fill="#ef0713" aria-hidden="true">
+     <path d="M3 62V4H13L26 36V4H35V58L25 59 12 28V61ZM42 57V4H68V13H52V25H65V34H52V47L68 46V55ZM73 13V4H103V13H93V54H83V13ZM109 54V4H135V13H119V25H132V34H119V54ZM140 55V4H150V47L165 48V57ZM170 58V4H180V59Z" transform="scale(.929 1)"/>
+     <path d="M171 4H182L187 20 193 4H203L192 31 204 62 193 61 186 42 180 60 170 59 181 31Z"/>
+    </svg>
+   </button>
+   <button class="tile prime" data-app="prime" aria-label="Prime Video">
+    <svg viewBox="0 0 190 82" aria-hidden="true">
+     <text x="95" y="42" text-anchor="middle" font-family="Arial,sans-serif" font-size="35" textLength="186" lengthAdjust="spacingAndGlyphs" font-weight="700" letter-spacing="-2" fill="white">prime video</text>
+     <path d="M29 54Q85 83 151 56Q156 54 153 59Q92 100 28 57Q25 54 29 54M139 52Q154 46 163 51Q165 62 154 70Q158 61 158 55Q157 52 139 52" fill="#6ee1ff"/>
+    </svg>
+   </button>
+   <button class="tile disney" data-app="disney" aria-label="Disney+">
+    <svg viewBox="0 0 196 92" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+     <path d="M44 30Q114 -32 176 32" stroke="#85f4ff" stroke-width="3"/>
+     <g stroke="white" stroke-width="5.2">
+      <path d="M5 31 C26 16 76 41 64 60 C56 71 17 69 10 55 Q14 50 40 51 M26 38 Q23 52 26 71"/>
+      <path d="M75 49V65 M67 42C65 34 87 28 86 35 Q80 44 69 42 M70 43L80 33" stroke-width="4.6"/>
+      <path d="M103 47Q84 46 84 52Q84 54 99 55C115 58 94 72 84 63Q81 58 93 60 M111 66Q109 57 112 49L122 64Q126 54 121 43 M145 47L130 49 M136 49L131 65 145 63 M131 56L142 55 M157 47C142 62 154 72 165 50Q172 62 156 66Q151 69 147 83" stroke-width="4.5"/>
+      <path d="M179 38V59M168 48H190" stroke-width="4"/>
+     </g>
+    </svg>
+   </button>
+   <button class="tile brave" data-app="browser">
+    <svg viewBox="0 0 52 54" aria-hidden="true">
+     <path fill="#fff" d="M15 3H37L41 7 48 8 46 16 49 23 43 41 26 52 9 41 3 23 6 16 4 8 11 7Z"/>
+     <path fill="#ef4c1b" d="M13 11 19 8H33L39 11 42 17 36 22 40 28 32 37 26 34 20 37 12 28 16 22 10 17Z"/>
+     <path fill="#fff" d="M13 17 24 19 21 28 26 31 31 28 28 19 39 17 34 21 30 21 34 29 26 34 18 29 22 21 18 21Z"/>
+     <path fill="#ef4c1b" d="M19 40 26 36 33 40 26 45Z"/>
+    </svg>Browser
+   </button>
+   <button class="tile files" data-app="files">
+    <svg viewBox="0 0 56 46" fill="none" aria-hidden="true"><path d="M3 11Q3 5 9 5H20L26 11H47Q53 11 53 17V37Q53 43 47 43H9Q3 43 3 37Z" fill="#ceb9ff"/><path d="M24 20 36 27 24 34Z" fill="#493578"/></svg>Local files
+   </button>
+   <button class="tile store" style="background:linear-gradient(135deg,#2550bc,#5532a6);color:white;gap:.45vw;font-weight:700;font-size:1.25vw" data-app="store" aria-label="App Store">
+    <svg viewBox="0 0 32 32" style="width:26%;height:auto" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="M6 10H26L28 28H4ZM11 13V8a5 5 0 0 1 10 0v5M16 16v8m-4-4h8"/></svg>Store
+   </button>
+   <button class="tile airplay" data-app="airplay">
+    <svg viewBox="0 0 56 46" fill="none" aria-hidden="true"><path d="M13 35H8Q3 35 3 30V9Q3 4 8 4H48Q53 4 53 9V30Q53 35 48 35H43" stroke="#a1e9ff" stroke-width="4" stroke-linecap="round"/><path d="M28 24 45 44H11Z" fill="#a1e9ff"/></svg>AirPlay
+   </button>
+  </div>
+ </section>
+</main>
+<div id="splash" role="status" aria-live="polite" hidden>
+ <div id="splashMark" aria-hidden="true"></div>
+ <div id="splashProgress" aria-hidden="true"></div>
+ <small>krkor</small>
+</div>
+<input type="file" id="file" accept="video/*,audio/*" hidden>
+<section id="mirroring" class="layer" role="dialog" aria-modal="true" aria-labelledby="mirrorTitle" hidden>
+ <div class="instructions">
+  <h2 id="mirrorTitle">Mirror your iPhone</h2>
+  <p class="steps"><b>1</b><span>Connect to the same network as this PC.</span></p>
+  <p class="steps"><b>2</b><span>Open Control Center and tap <strong>Screen Mirroring</strong>.</span></p>
+  <p class="steps"><b>3</b><span>Choose <strong id="receiver">krkor</strong> and enter the AirPlay PIN <strong id="airpin"></strong>.</span></p>
+  <button class="dismiss" id="dismiss">Stop AirPlay</button>
+ </div>
+</section>
+<section id="player" class="layer" hidden>
+ <video id="video" playsinline controls autoplay></video>
+ <button class="dismiss" id="allowPlay" hidden>Play with sound</button>
+ <div class="player-top">
+  <button class="back" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M10 5L3 12 10 19"/></svg>Home</button>
+  <span id="title"></span>
+ </div>
+</section>
+<dialog id="shutdown" aria-labelledby="offTitle" aria-describedby="offDescription">
+ <div class="instructions">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v10M6 5a9 9 0 1 0 12 0"/></svg>
+  <h2 id="offTitle">PC shutting down</h2>
+  <p id="offDescription">Save your work before Windows shuts down.</p>
+  <div id="seconds" role="timer"></div>
+  <button class="dismiss" id="cancelShutdown" autofocus>Cancel shutdown</button>
+ </div>
+</dialog>
+<div role="status" aria-live="polite" id="toast" hidden></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+// Generate the fine detail in the original landscape once, at display resolution.
+function landscape(){
+ let seed=3823;
+ const rand=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
+ function mark(id,type,attrs){
+  const node=document.createElementNS('http://www.w3.org/2000/svg',type);
+  for(const key in attrs) node.setAttribute(key,attrs[key]);
+  $(id).appendChild(node);
+ }
+ for(let i=0;i<330;i++){
+  const cx=rand()*1600,cy=rand()*309;
+  if(Math.hypot(cx-903,cy-287)>85) mark('stars','circle',{cx,cy,r:.25+rand()*1.25,opacity:.18+rand()*.68});
+ }
+ for(let i=0;i<159;i++){
+  const y=440+rand()*115,x=693+rand()*425,w=rand()*(y-395)*.36;
+  mark('ripples','line',{x1:x,y1:y,x2:x+w,y2:y,stroke:rand()>.43?'#ffdbbd':'#44457e','stroke-width':.48+rand()*1.7,opacity:.19+rand()*.52});
+ }
+ function pines(id,x1,y1,x2,y2,height){
+  for(let x=x1;x<x2;){
+   const y=y1+(y2-y1)*(x-x1)/(x2-x1);
+   const scale=(.17+rand()**2)*height/100;
+   mark(id,'use',{href:'#pine',transform:'translate('+x+' '+(y-88*scale)+') scale('+scale+')'});
+   x+=1.4+rand()*height/11;
+  }
+ }
+ pines('hills',517,391,689,461,35);pines('hills',689,461,823,481,15);
+ pines('hills',1007,493,1102,475,26);pines('hills',1101,475,1240,385,49);
+ pines('forest',358,450,622,480,130);pines('forest',618,476,842,568,76);
+ pines('forest',934,565,1098,492,65);pines('forest',1097,492,1370,404,134);
+}
+landscape();
+const dateFormat=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric'});
+const timeFormat=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit'});
+function tick(){
+ const date=new Date();
+ $('date').textContent=dateFormat.format(date);
+ $('time').textContent=timeFormat.format(date);
+}
+tick();
+setInterval(tick,10000);
+let config={},lastQR='';
+async function sync(){
+ try {
+  const r=await fetch('/tv-config',{cache:'no-store',signal:AbortSignal.timeout(3500)});
+  if(!r.ok) throw Error();
+  config=await r.json();
+  const qr=config.qr||'';
+  if(qr&&lastQR!==qr) $('qr').src=qr;
+  lastQR=qr;
+  $('qr').hidden=!qr;
+  $('waiting').hidden=!!qr;
+  $('waiting').textContent=config.url?'Open the address below in Safari':'Connect your PC to a local network';
+  $('address').textContent=(config.url||'').replace(/^https?:\/\//,'').replace(/\/$/,'');
+  $('pin').textContent=config.pin||'••••••';
+  $('pair').classList.toggle('live',!!config.paired);
+  $('pairText').textContent=config.paired?'Remote paired':'Scan for remote';
+  $('receiver').textContent=config.name||'krkor';
+  $('airpin').textContent=config.airpin!=null?String(config.airpin).padStart(4,'0'):'••••';
+ }catch{
+  $('pairText').textContent='Reconnecting…';
+  $('pair').classList.remove('live');
+ }
+}
+sync();
+setInterval(sync,4000);
+const video=$('video'),player=$('player'),mirror=$('mirroring');
+const apps=[...document.querySelectorAll('.tile')];
+let splashTimer;
+function showLaunch(app){
+ clearTimeout(splashTimer);
+ const splash=$('splash');
+ splash.hidden=true;
+ if(!['youtube','prime','netflix','disney','browser'].includes(app)||!player.hidden||!mirror.hidden||countdown.open) return;
+ const tile=apps.find(button=>button.dataset.app===app);
+ const logo=tile?.querySelector('svg');
+ if(!logo) return;
+ splash.dataset.app=app;
+ splash.setAttribute('aria-label','Opening '+(tile.getAttribute('aria-label')||'Browser'));
+ $('splashMark').replaceChildren(logo.cloneNode(true));
+ if(app==='browser') $('splashMark').append('Browser');
+ splash.hidden=false;
+ splashTimer=setTimeout(()=>showLaunch(''),12000);
+}
+let selected=0,objectURL='',busy=false,toastTimer,idleTimer;
+const countdown=$('shutdown');
+let cancelling=false;
+function shutdown(seconds){
+ if(seconds!=null)window.storeUI?.close();
+ if(!(Number(seconds)>0)){
+  if(countdown.open) countdown.close();
+  return;
+ }
+ $('seconds').textContent=Math.ceil(Number(seconds))+'s';
+ if(countdown.open) return;
+ if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+ countdown.showModal();
+ $('cancelShutdown').focus({preventScroll:true});
+}
+async function cancelShutdown(){
+ if(!countdown.open||cancelling) return;
+ cancelling=true;
+ try{
+  if(await sendAction({action:'cancelShutdown'})) shutdown(0);
+  else $('offDescription').textContent='Couldn’t cancel. Try again or use the remote.';
+ }finally{cancelling=false}
+}
+$('cancelShutdown').onclick=cancelShutdown;
+countdown.addEventListener('cancel',event=>{event.preventDefault();cancelShutdown()});
+countdown.addEventListener('close',()=>{$('offDescription').textContent='Save your work before Windows shuts down.'});
+function toast(message,ms=4500){
+ clearTimeout(toastTimer);
+ $('toast').textContent=message;
+ $('toast').hidden=false;
+ toastTimer=setTimeout(()=>$('toast').hidden=true,ms);
+}
+function select(i,focus=false){
+ selected=(i+apps.length)%apps.length;
+ apps.forEach((el,index)=>{
+  el.classList.toggle('selected',index===selected);
+  el.tabIndex=index===selected?0:-1;
+ });
+ if(focus) apps[selected].focus({preventScroll:true});
+}
+function home(){
+ window.storeUI?.close();
+ showLaunch('');
+ clearTimeout(idleTimer);
+ $('allowPlay').hidden=true;
+ $('toast').hidden=true;
+ mirror.hidden=player.hidden=true;
+ $('home').inert=false;
+ if(video.hasAttribute('src')){
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+ }
+ if(objectURL) URL.revokeObjectURL(objectURL);
+ objectURL='';
+ select(selected,true);
+}
+function showControls(){
+ player.classList.remove('idle');
+ clearTimeout(idleTimer);
+ if(!video.paused) idleTimer=setTimeout(()=>player.classList.add('idle'),3000);
+}
+function play(){
+ const src=video.src;
+ video.play().catch(error=>{
+  if(player.hidden||error.name==='AbortError'||src!==video.src) return;
+  if(error.name==='NotAllowedError'){
+   $('allowPlay').hidden=false;
+   if(!video.muted){
+    video.muted=true;
+    video.play().catch(()=>{});
+   }
+  }else toast('Unable to play this file. Try an MP4 with H.264 video and AAC audio.',7000);
+ });
+}
+$('allowPlay').onclick=()=>{
+ $('allowPlay').hidden=true;
+ video.muted=false;
+ play();
+};
+function playLocal(url,title){
+ home();
+ if(url instanceof Blob) url=objectURL=URL.createObjectURL(url);
+ $('home').inert=true;
+ $('title').textContent=title||'Local file';
+ player.hidden=false;
+ video.muted=false;
+ video.src=url;
+ video.focus({preventScroll:true});
+ showControls();
+ play();
+}
+function openFile(){
+ $('file').value='';
+ $('file').click();
+}
+function airplay(){
+ home();
+ sync();
+ $('home').inert=true;
+ mirror.hidden=false;
+ $('dismiss').focus({preventScroll:true});
+}
+async function sendAction(payload){
+ try {
+  const response=await fetch('/tv-action',{
+   method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify(payload),signal:AbortSignal.timeout(20000)
+  });
+  const result=await response.json();
+  if(!result.ok||result.error) toast(result.error||'Unable to complete that action.',7000);
+  else return true;
+ }catch{toast('Couldn’t reach krkor. Check that the player is running.')}
+}
+async function launch(app){
+ if(busy) return;
+ if(app==='store')return window.storeUI.show();
+ if(app==='files') return openFile();
+ busy=true;
+ try{await sendAction({action:'open',app})}
+ finally{busy=false}
+}
+function closeMirror(){
+ home();
+ sendAction({action:'open',app:'home'});
+}
+function key(k){
+ if(window.storeUI?.route(k))return;
+ if(countdown.open){
+  if(k==='back'||k==='enter') cancelShutdown();
+  return;
+ }
+ if(k==='fullscreen') return sendAction({action:'window',mode:'fullscreen'});
+ if(!mirror.hidden){
+  if(['enter','back','home'].includes(k)) closeMirror();
+  return;
+ }
+ if(k==='back'||k==='home') return home();
+ if(!player.hidden){
+  showControls();
+  if(k==='play'||k==='enter') video.paused?play():video.pause();
+  if(['prev','next','left','right'].includes(k)&&Number.isFinite(video.duration)){
+   const delta=k==='prev'||k==='left'?-10:10;
+   video.currentTime=Math.max(0,Math.min(video.duration,video.currentTime+delta));
+   toast((delta>0?'+':'−')+'10 seconds',850);
+  }
+  if(k==='up'||k==='down'||k==='mute'){
+   if(k==='mute') video.muted=!video.muted;
+   else {
+    video.muted=false;
+    video.volume=Math.max(0,Math.min(1,video.volume+(k==='up' ? .05 : -.05)));
+   }
+   toast(video.muted?'Muted':'Volume '+Math.round(video.volume*100)+'%',950);
+  }
+  return;
+ }
+ if(['left','prev','up'].includes(k)) select(selected-1,true);
+ if(['right','next','down'].includes(k)) select(selected+1,true);
+ if(k==='enter') apps[selected].click();
+}
+apps.forEach((app,i)=>{
+ app.addEventListener('pointermove',()=>{if(selected!==i) select(i)});
+ app.addEventListener('click',()=>{select(i);launch(app.dataset.app)});
+ app.addEventListener('focus',()=>select(i));
+});
+select(0);
+$('file').addEventListener('change',()=>{
+ const f=$('file').files[0];
+ if(f) playLocal(f,f.name);
+});
+$('back').onclick=home;
+$('dismiss').onclick=closeMirror;
+$('expand').onclick=()=>key('fullscreen');
+$('quit').onclick=()=>sendAction({action:'window',mode:'close'});
+mirror.addEventListener('click',e=>{if(e.target===mirror)closeMirror()});
+player.addEventListener('pointermove',showControls);
+for(const name of ['play','pause','ended']) video.addEventListener(name,showControls);
+video.addEventListener('error',()=>{
+ if(!player.hidden) toast('Unable to play this file. Try an MP4 with H.264 video and AAC audio.',7000);
+});
+const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'enter',Escape:'back',Backspace:'back',' ':'play',MediaPlayPause:'play',MediaTrackPrevious:'prev',MediaTrackNext:'next',m:'mute',f:'fullscreen',F11:'fullscreen',Home:'home'};
+window.addEventListener('keydown',event=>{
+ if(countdown.open){
+  if(['Escape','Backspace','Enter',' '].includes(event.key)){
+   event.preventDefault();
+   if(!event.repeat) cancelShutdown();
+  }
+  return;
+ }
+ if(event.altKey||event.ctrlKey||event.metaKey||!Object.hasOwn(keyMap,event.key)) return;
+ if(event.target.closest('.window,.back')&&['Enter',' '].includes(event.key)) return;
+ event.preventDefault();
+ if(event.repeat&&!event.key.startsWith('Arrow'))return;
+ key(event.key===' '&&player.hidden?'enter':keyMap[event.key]);
+},true);
+window.krkor={key,openFile,home,playLocal,airplay,shutdown,launch:showLaunch};
+</script>
+</body>
+</html>
