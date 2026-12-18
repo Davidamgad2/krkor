@@ -10,8 +10,8 @@ svg{display:block}
 main{display:grid;grid-template-rows:13% 51% 36%;width:100%;height:100vh;padding:0 5.3vw}
 header,.brand,.clock,.section,.keys,.caption,.pair-title,.back,.player-top,.steps{display:flex;align-items:center}
 header,.section{justify-content:space-between}
-.brand{font-size:calc(2.5 * var(--u));line-height:1;font-weight:700;letter-spacing:-.055em;gap:.28em}
-.brand svg{width:1.08em;height:1.08em}
+.brand{font-size:calc(2.5 * var(--u))}
+.brand img{display:block;height:1.15em;width:auto}
 .clock{gap:1.1em;font-size:calc(1.14 * var(--u));font-variant-numeric:tabular-nums;font-weight:500}
 #date{color:#d7def2}
 #time{font-size:1.32em;font-weight:600;letter-spacing:-.02em;padding-left:.84em;line-height:1.05;border-left:1px solid #ffffff50}

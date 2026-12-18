@@ -27,6 +27,7 @@ fn pack(dir: &Path, zip: &mut impl Write) {
 }
 fn main() {
     println!("cargo:rerun-if-changed=airplay");
+    println!("cargo:rerun-if-changed=icons/icon.ico");
     println!("cargo:rerun-if-changed=build.rs");
     let dst = Path::new(&env::var_os("OUT_DIR").unwrap()).join("receiver.gz");
     let mut z = GzEncoder::new(fs::File::create(dst).unwrap(), Compression::fast());

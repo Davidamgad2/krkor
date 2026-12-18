@@ -15,7 +15,7 @@
     header,nav,footer{display:flex;align-items:center;gap:.55em;flex:none}
     header{justify-content:space-between;padding:1.5em 2em .6em}
     h1{font-size:1.9em;font-weight:700;letter-spacing:-.045em;line-height:1.16;margin:0}
-    small{color:#a9c3fa;font-weight:650;letter-spacing:.12em;font-size:.7em}
+    small{display:block;margin-bottom:.5em}small img{height:1.55em;width:auto;display:block}
     button{color:inherit;background:#ffffff0e;font:inherit;font-weight:620;border:none;border-radius:2em;padding:.62em 1.1em;white-space:nowrap;
       touch-action:manipulation;outline-offset:3px;-webkit-tap-highlight-color:transparent}
     button:hover{background-color:#ffffff20}
@@ -57,6 +57,8 @@
    <nav aria-label="Browse apps"></nav><main></main><footer aria-live="polite"></footer>
   </dialog>`;
   const $=q=>root.querySelector(q), dialog=$('dialog'), main=$('main'), nav=$('nav');
+  const brand=document.querySelector('.brand img');
+  if(brand) $('header small').replaceChildren(brand.cloneNode());
   if(!phone)dialog.className='tv';
   const colors={
    spotify:['S','#1ed760','#061f15'],ytmusic:['▶','#f32645'],twitch:['Tw','#9355f5'],soundcloud:['SC','#f96c20'],

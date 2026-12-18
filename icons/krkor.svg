@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="krkor-mark" viewBox="0 0 104 104">
+    <defs>
+      <linearGradient id="spine" gradientUnits="userSpaceOnUse" x1="13" y1="10" x2="27" y2="82">
+        <stop stop-color="#17FFDC"/>
+        <stop offset=".54" stop-color="#00F4F4" stop-opacity=".7"/>
+        <stop offset="1" stop-color="#00E4FF" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="wing" gradientUnits="userSpaceOnUse" x1="10" y1="11" x2="94" y2="60">
+        <stop stop-color="#08F7D8"/>
+        <stop offset=".38" stop-color="#00E7EF"/>
+        <stop offset=".68" stop-color="#00B7FF"/>
+        <stop offset="1" stop-color="#1877FF"/>
+      </linearGradient>
+      <linearGradient id="fold" gradientUnits="userSpaceOnUse" x1="48" y1="54" x2="91" y2="103">
+        <stop stop-color="#3924ED"/>
+        <stop offset=".5" stop-color="#6748FF"/>
+        <stop offset="1" stop-color="#9982FF"/>
+      </linearGradient>
+    </defs>
+    <path fill="url(#wing)" d="M2 10Q2 4 8 4H26Q32 4 32 10V31C36 29 39 28 43 24L60 7Q63 4 68 4H96C101.5 4 103.5 9 99.5 13L67 48Q65 50 65 52H59L34.5 37.8Q32 36.4 32 39.5V94Q32 100 26 100H8Q2 100 2 94Z"/>
+    <path fill="url(#spine)" d="M2 10Q2 4 8 4H26Q32 4 32 10V31C13 39 8 51 8 83H2Z"/>
+    <path fill="url(#fold)" d="M32 64.5Q32 67.6 34.5 66.2L59 52H65Q65 54 67 56L99.5 91C103.5 95 101.5 100 96 100H67Q62 100 59 97L32 70Z"/>
+  </svg>

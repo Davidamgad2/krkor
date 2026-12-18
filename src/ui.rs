@@ -1,10 +1,20 @@
 //! Compile local UI assets into the executable. No public asset routes are needed.
+use base64::{engine::general_purpose::STANDARD, Engine};
 use std::sync::OnceLock;
+
+fn svg_uri(svg: &[u8]) -> String {
+    format!("data:image/svg+xml;base64,{}", STANDARD.encode(svg))
+}
 
 // Keep each page's scripts in one shared scope, in initialization order.
 // Load the store last so its handlers can use the page's existing controls.
 fn render(template: &str, styles: &str, script: &str) -> String {
     template
+        .replace(
+            "{{brand}}",
+            &svg_uri(include_bytes!("../icons/krkor-logo.svg")),
+        )
+        .replace("{{mark}}", &svg_uri(include_bytes!("../icons/krkor.svg")))
         .replace("{{styles}}", styles)
         .replace("{{script}}", script)
         .replace(
