@@ -1,0 +1,171 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  portable:
+    name: portable
+    runs-on: windows-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Install the GNU Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.1-x86_64-pc-windows-gnu
+          components: rustfmt
+
+      - name: Install MinGW-w64
+        id: msys
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          release: true
+          cache: true
+          install: mingw-w64-ucrt-x86_64-gcc
+
+      - name: Put the UCRT64 linker on PATH
+        shell: pwsh
+        run: |
+          $root = "${{ steps.msys.outputs.msys2-location }}"
+          if (-not $root) { $root = "C:\msys64" }
+          "$root\ucrt64\bin" | Add-Content -Path $env:GITHUB_PATH -Encoding utf8NoBOM
+          & "$root\ucrt64\bin\gcc.exe" --version
+          & "$root\ucrt64\bin\windres.exe" --version
+
+      - name: Select the GNU host toolchain
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          rustup default 1.100.1-x86_64-pc-windows-gnu
+          if ($LASTEXITCODE -ne 0) { throw "Could not select the GNU Windows toolchain." }
+          $hostLine = rustc +1.100.1-x86_64-pc-windows-gnu --version --verbose | Select-String -Pattern "^host:"
+          if ($hostLine -notmatch "x86_64-pc-windows-gnu") {
+            throw "Rust is not using the GNU Windows toolchain: $hostLine"
+          }
+          cargo +1.100.1-x86_64-pc-windows-gnu fmt --check
+          if ($LASTEXITCODE -ne 0) { throw "Formatting check failed." }
+
+      - name: Require the tag to match the package version
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = $env:GITHUB_REF_NAME
+          if ($tag -notmatch "^v(\d+\.\d+\.\d+)$") { throw "Tag $tag is not a release version." }
+          $version = $Matches[1]
+          $cargo = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "([^"]+)"').Groups[1].Value
+          $tauri = (Get-Content tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ($cargo -ne $version -or $tauri -ne $version) {
+            throw "Tag v$version does not match Cargo.toml ($cargo) and tauri.conf.json ($tauri)."
+          }
+          "VERSION=$version" | Add-Content -Path $env:GITHUB_ENV -Encoding utf8NoBOM
+
+      - name: Download the pinned WebView2 loader
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $nupkg = Join-Path $env:RUNNER_TEMP "webview2.nupkg"
+          $extract = Join-Path $env:RUNNER_TEMP "webview2"
+          Invoke-WebRequest -Uri "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.3800.47/microsoft.web.webview2.1.0.3800.47.nupkg" -OutFile $nupkg
+          New-Item -ItemType Directory -Force -Path $extract | Out-Null
+          tar -xf $nupkg -C $extract
+          $dll = Get-ChildItem $extract -Recurse -Filter WebView2Loader.dll |
+            Where-Object { $_.FullName -match "x64" } |
+            Select-Object -First 1
+          if (-not $dll) { throw "The WebView2 package has no x64 loader." }
+          Copy-Item -LiteralPath $dll.FullName -Destination WebView2Loader.dll
+          $fileVersion = (Get-Item WebView2Loader.dll).VersionInfo.FileVersion
+          if ($fileVersion -ne "1.0.3800.47") { throw "Unexpected WebView2 loader version $fileVersion." }
+
+      - name: Download the pinned AirPlay bundle
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $expected = ((Get-Content packaging/airplay.sha256 -TotalCount 1) -split "\s+")[0].ToLower()
+          if ($expected -notmatch "^[0-9a-f]{64}$") { throw "packaging/airplay.sha256 is invalid." }
+          New-Item -ItemType Directory -Force -Path receiver-input | Out-Null
+          gh release download build-inputs --repo $env:GITHUB_REPOSITORY --pattern airplay.zip --dir receiver-input
+          $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath receiver-input/airplay.zip).Hash.ToLower()
+          if ($actual -ne $expected) { throw "AirPlay bundle hash mismatch. Expected $expected, got $actual." }
+          tar -xf receiver-input/airplay.zip
+          if (-not (Test-Path -LiteralPath airplay/bin/uxplay.exe)) { throw "The bundle is missing uxplay.exe." }
+          $hit = objdump -d airplay/bin/uxplay.exe | Select-String -Pattern "%ymm|%zmm" | Select-Object -First 1
+          if ($hit) { throw "uxplay.exe was not built for baseline x64: $($hit.Line.Trim())" }
+
+      - name: Test and build the portable app
+        shell: pwsh
+        env:
+          RUSTFLAGS: -C target-cpu=x86-64
+        run: |
+          $ErrorActionPreference = "Stop"
+          cargo +1.100.1-x86_64-pc-windows-gnu test --locked --bin krkor
+          if ($LASTEXITCODE -ne 0) { throw "Tests failed." }
+          cargo +1.100.1-x86_64-pc-windows-gnu build --locked --profile tv
+          if ($LASTEXITCODE -ne 0) { throw "Build failed." }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          ./package.ps1 -Bin target/tv -Destination dist
+          $path = Join-Path (Resolve-Path dist) "krkor-portable.exe"
+          $stream = [IO.File]::OpenRead($path)
+          try {
+            $stream.Seek(-8, [IO.SeekOrigin]::End) | Out-Null
+            $markerBytes = New-Object byte[] 8
+            $read = $stream.Read($markerBytes, 0, 8)
+            if ($read -ne 8) { throw "Could not read the portable package marker." }
+          } finally { $stream.Dispose() }
+          $marker = [Text.Encoding]::ASCII.GetString($markerBytes)
+          if ($marker -ne "KRKORTV1") { throw "Portable package marker is $marker." }
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLower()
+          [IO.File]::WriteAllText((Join-Path dist "SHA256SUMS"), "$hash  krkor-portable.exe`n")
+          Copy-Item LICENSE dist/LICENSE
+          Copy-Item filters/LICENSE dist/filter-GPLv3.txt
+          Copy-Item receiver-source/LICENSE dist/receiver-LICENSE.txt
+          "PORTABLE_SHA256=$hash" | Add-Content -Path $env:GITHUB_ENV -Encoding utf8NoBOM
+
+      - name: Publish the GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $notes = @"
+          ## krkor $env:VERSION
+
+          Windows x64 portable build. Download ``krkor-portable.exe``, put it in a writable folder, and open it. The [Microsoft WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) must already be installed. The first launch extracts the app and needs about 400 MB free.
+
+          The AirPlay receiver in this build is compiled for baseline x64.
+
+          ### Checksum
+
+          ``````
+          $env:PORTABLE_SHA256  krkor-portable.exe
+          ``````
+
+          ### License
+
+          krkor Community License 1.0 is attached as ``LICENSE``. Free download, use, and sharing are allowed. Selling a near-copy, or offering a near-copy as a paid or ad-supported hosted service, needs separate written permission. The GPLv3 filter list and the UxPlay receiver keep their own licenses, attached with this release. Their source is in this tag under ``filters/`` and ``receiver-source/``.
+          "@
+          $notes = ($notes -split "`n" | ForEach-Object { $_.TrimStart() }) -join "`n"
+          $utf8 = New-Object System.Text.UTF8Encoding $false
+          [IO.File]::WriteAllText("$pwd\release-notes.md", $notes.Trim() + "`n", $utf8)
+          gh release create $env:GITHUB_REF_NAME `
+            --title $env:VERSION `
+            --notes-file release-notes.md `
+            dist/krkor-portable.exe `
+            dist/SHA256SUMS `
+            dist/LICENSE `
+            dist/filter-GPLv3.txt `
+            dist/receiver-LICENSE.txt
