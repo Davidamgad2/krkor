@@ -1,12 +1,9 @@
 //! Shared command dispatcher for authenticated TV and phone requests.
 use crate::{media_list, native, player::Player, receiver, store, Cmd, Core};
 use serde_json::{json, Value};
-use std::{
-    process::Command,
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc, MutexGuard,
-    },
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc, MutexGuard,
 };
 use tauri::WebviewWindow;
 use windows_sys::Win32::UI::WindowsAndMessaging::{GetShellWindow, PostMessageW};
@@ -42,10 +39,13 @@ fn launch_native(
     win: &WebviewWindow,
     mut player: MutexGuard<'_, Player>,
     id: &str,
-    cmd: Command,
-    title: String,
-    android: bool,
+    launch: store::NativeLaunch,
 ) -> Cmd {
+    let store::NativeLaunch {
+        cmd,
+        title,
+        android,
+    } = launch;
     let cancel = Arc::new(AtomicBool::new(false));
     player.starting = Some(cancel.clone());
     player.app = id.into();
@@ -68,10 +68,7 @@ fn launch_native(
 
 fn open(core: &Core, win: &WebviewWindow, mut player: MutexGuard<'_, Player>, id: &str) -> Cmd {
     // Resolve before stopping the current app so a rejected ID leaves it playing.
-    let built_in = matches!(
-        id,
-        "home" | "airplay" | "youtube" | "netflix" | "disney" | "prime" | "browser"
-    );
+    let built_in = matches!(id, "home" | "airplay" | "browser") || store::included(id);
     let target = if built_in {
         None
     } else {
@@ -85,9 +82,7 @@ fn open(core: &Core, win: &WebviewWindow, mut player: MutexGuard<'_, Player>, id
     player.stop();
     home(win)?;
     match target {
-        Some(store::Target::Native(cmd, title, android)) => {
-            return launch_native(core, win, player, id, cmd, title, android)
-        }
+        Some(store::Target::Native(launch)) => return launch_native(core, win, player, id, launch),
         Some(store::Target::Web) => player.edge.open(id, win)?,
         None if id == "airplay" => {
             player.air = Some(receiver::start(core)?);

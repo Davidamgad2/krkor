@@ -55,10 +55,8 @@ impl Player {
             self.host.take();
             self.app = "home".into();
         } else if (store::web(&self.app).is_some()
-            || matches!(
-                self.app.as_str(),
-                "netflix" | "youtube" | "prime" | "disney" | "browser"
-            ))
+            || self.app == "browser"
+            || store::included(&self.app))
             && !self.edge.alive()
         {
             self.app = "home".into();
