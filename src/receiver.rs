@@ -1,5 +1,13 @@
-use super::*;
+use crate::{secret, Core, NAME};
 use std::io::{self, Read, Write};
+use std::{
+    env, fs,
+    os::windows::process::CommandExt,
+    path::{Path, PathBuf},
+    process::{Child, Command, Stdio},
+    thread,
+};
+use windows_sys::Win32::UI::WindowsAndMessaging::*;
 fn install(root: &Path) -> io::Result<PathBuf> {
     let dir = root.join("airplay");
     let package = include_bytes!(concat!(env!("OUT_DIR"), "/receiver.gz"));
@@ -147,4 +155,61 @@ pub fn dock(pid: u32, main: usize) {
         }
         windows_sys::Win32::Foundation::CloseHandle(proc);
     });
+}
+
+pub(crate) fn start(core: &Core) -> Result<Child, String> {
+    let dir =
+        directory(&core.root).map_err(|e| format!("AirPlay files could not be prepared. {e}"))?;
+    let runtime = core.root.join("runtime");
+    let exe = dir.join("bin/uxplay.exe");
+    if !exe.is_file() {
+        return Err("The AirPlay receiver is missing from the krkor folder.".into());
+    }
+    let log = fs::File::create(runtime.join("airplay.log")).map_err(|e| e.to_string())?;
+    let mut cmd = Command::new(exe);
+    cmd.current_dir(&dir)
+        .env("KRKOR_AIRPLAY_MODE", "live")
+        .env("HOME", &runtime)
+        .env("USERPROFILE", &runtime)
+        .args([
+            "-n",
+            NAME,
+            "-nh",
+            "-pin",
+            &core.airpin,
+            "-p",
+            "19000",
+            "-s",
+            "1920x1080@60",
+            "-vsync",
+            "no",
+            "-vs",
+            "d3d11videosink",
+        ])
+        .env(
+            "PATH",
+            env::join_paths(
+                std::iter::once(dir.join("bin"))
+                    .chain(env::split_paths(&env::var_os("PATH").unwrap_or_default())),
+            )
+            .map_err(|e| e.to_string())?,
+        )
+        .env("GST_PLUGIN_SYSTEM_PATH_1_0", dir.join(r"lib\gstreamer-1.0"))
+        .env(
+            "GST_PLUGIN_SCANNER",
+            dir.join(r"libexec\gstreamer-1.0\gst-plugin-scanner.exe"),
+        )
+        .env("GST_REGISTRY", runtime.join("gst-registry.bin"))
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(log)
+        .creation_flags(0x08000000);
+    let mut p = cmd
+        .spawn()
+        .map_err(|e| format!("Couldn't start AirPlay. {e}"))?;
+    thread::sleep(std::time::Duration::from_millis(350));
+    if let Ok(Some(_)) = p.try_wait() {
+        return Err("AirPlay exited. Check runtime/airplay.log.".into());
+    }
+    Ok(p)
 }
