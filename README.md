@@ -54,6 +54,8 @@ The runtime folder holds local browser profiles, extracted components and receiv
 
 ## Source and components
 
+For the module map, build inputs, testing instructions and packaging workflow, see the [krkor developer guide](agent.md).
+
 The desktop and phone pages, filter list and receiver are compiled into the executable. The source files, Cargo lockfile, Tauri configuration and icon are included. The x64 build uses Rust with MinGW-w64, windres and the installed WebView2 runtime. Run `cargo build --locked --profile tv` in this directory, then `.\package.ps1` in PowerShell. If you set a custom Cargo target folder, pass its tv subdirectory as the -Bin argument. The result in this folder includes the packaged portable file. The raw launcher in the Cargo build folder does not include the appended application.
 
 The bundled [UxPlay](https://github.com/FDH2/UxPlay/tree/d9e4269a9b1c7597ae53046e62ab97f70fdc97b1) receiver runs locally. The modified video renderer is in receiver-source, including a patch against the linked revision. The live H.264 path prefers Direct3D 11 with a software fallback if that decoder is absent. It requests 1080p at 60 Hz, skips timestamp synchronization and keeps the newest decoded frame when video rendering falls behind. The phone controls the actual frame rate and resolution. This prioritizes responsiveness and can affect audio synchronization. It cannot eliminate network or iPhone encoding delay. See airplay/LICENSE, airplay/components.txt and airplay/share for component information and licenses. No service is installed.
