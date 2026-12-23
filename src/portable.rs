@@ -2,13 +2,15 @@
 // The optional x64 portable distribution includes the native launcher, the
 // WebView2 loader and the complete TV application. The launcher exits after
 // starting the single krkor window. No service or installer is required.
+mod portable_package;
+#[cfg(not(test))]
+use std::{env, fs, io::Write, process::Command};
 use std::{
-    env,
-    fs::{self, File},
-    io::{self, Read, Seek, SeekFrom, Write},
+    fs::File,
+    io::{self, Read, Seek, SeekFrom},
     path::Path,
-    process::Command,
 };
+#[cfg(not(test))]
 const LOADER: &[u8] = include_bytes!("../WebView2Loader.dll");
 
 fn same<R: Read>(file: &Path, source: &mut R, len: u64) -> io::Result<bool> {
@@ -32,22 +34,24 @@ fn same<R: Read>(file: &Path, source: &mut R, len: u64) -> io::Result<bool> {
     }
     Ok(true)
 }
+#[test]
+#[ignore = "requires a finished release package"]
+fn verify_packaged_app() -> io::Result<()> {
+    let mut file = File::open("dist/krkor-portable.exe")?;
+    let (start, length) = portable_package::payload(&mut file)?;
+    file.seek(SeekFrom::Start(start))?;
+    assert!(same(Path::new("dist/krkor.exe"), &mut file, length)?);
+    Ok(())
+}
+
+#[cfg(not(test))]
 fn run() -> io::Result<()> {
     let name = env::current_exe()?;
     let root = name
         .parent()
         .ok_or_else(|| io::Error::other("Missing folder."))?;
     let mut file = File::open(&name)?;
-    let end = file.seek(SeekFrom::End(-16))?;
-    let mut tail = [0; 16];
-    file.read_exact(&mut tail)?;
-    if &tail[8..] != b"KRKORTV1" {
-        return Err(io::Error::other("Portable package is incomplete."));
-    }
-    let len = u64::from_le_bytes(tail[..8].try_into().unwrap());
-    let start = end
-        .checked_sub(len)
-        .ok_or_else(|| io::Error::other("Package is incomplete."))?;
+    let (start, len) = portable_package::payload(&mut file)?;
     let dir = root.join(r"runtime\krkor-app");
     fs::create_dir_all(&dir)?;
     let exe = dir.join("krkor.exe");
@@ -70,6 +74,7 @@ fn run() -> io::Result<()> {
     Command::new(exe).current_dir(root).spawn()?;
     Ok(())
 }
+#[cfg(not(test))]
 fn main() {
     if let Err(error) = run() {
         let message:Vec<u16>=format!("Unable to start krkor.\n{error}\nClose any earlier portable copy and use a folder you can write to.\0").encode_utf16().collect();

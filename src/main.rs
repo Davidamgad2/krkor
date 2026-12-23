@@ -6,6 +6,7 @@ mod commands;
 mod http;
 mod media;
 mod native;
+mod package_data;
 mod player;
 mod pointer;
 mod power;

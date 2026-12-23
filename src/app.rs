@@ -70,7 +70,10 @@ fn project_root(executable: &Path) -> Result<PathBuf, Fail> {
 }
 
 pub(crate) fn run() -> Result<(), Fail> {
-    let root = project_root(&env::current_exe()?)?;
+    let root = match crate::package_data::local_state()? {
+        Some(state) => state,
+        None => project_root(&env::current_exe()?)?,
+    };
     let runtime = root.join("runtime");
     fs::create_dir_all(&runtime)?;
     fs::create_dir_all(root.join("Media"))?;
