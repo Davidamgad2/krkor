@@ -2,6 +2,8 @@
 
 krkor is a Windows x64 TV launcher for a PC connected to a monitor. It uses Rust and Tauri 2 for the desktop window, an embedded Microsoft WebView2 browser, a local web remote for your iPhone and UxPlay for AirPlay mirroring. Leave the PC on and awake while watching.
 
+![krkor TV launcher with streaming apps, local files and AirPlay mirroring alongside the iPhone remote with navigation and playback controls](docs/images/krkor-features.png)
+
 The source is available under the [krkor Community License 1.0](LICENSE). See [License](#license) for commercial use and distribution examples.
 
 ## Start watching
