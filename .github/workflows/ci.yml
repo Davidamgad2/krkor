@@ -26,6 +26,11 @@ jobs:
       - name: Check formatting
         run: cargo fmt --check
 
+      - name: Test portable package layouts
+        run: |
+          rustc --edition=2021 --test src/portable_package.rs -o /tmp/test-portable
+          /tmp/test-portable
+
       - name: Check version and receiver pin
         run: |
           set -eu

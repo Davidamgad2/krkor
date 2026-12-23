@@ -1,12 +1,18 @@
 name: Release
 
 on:
+  workflow_dispatch:
+    inputs:
+      store_version:
+        description: 'Build a Store submission only. Enter a version such as 1.0.0.0'
+        required: true
+        type: string
   push:
     tags:
       - "v[0-9]+.[0-9]+.[0-9]+"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -59,6 +65,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Formatting check failed." }
 
       - name: Require the tag to match the package version
+        if: github.event_name == 'push'
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -116,18 +123,120 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Tests failed." }
           cargo +1.100.1-x86_64-pc-windows-gnu build --locked --profile tv
           if ($LASTEXITCODE -ne 0) { throw "Build failed." }
+
+      - name: Package the Microsoft Store submission
+        if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        env:
+          STORE_VERSION: ${{ inputs.store_version }}
+          IDENTITY: ${{ vars.STORE_IDENTITY_NAME }}
+          PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+          PUBLISHER_NAME: ${{ vars.STORE_PUBLISHER_DISPLAY_NAME }}
+          DISPLAY_NAME: ${{ vars.STORE_DISPLAY_NAME || 'krkor' }}
+        run: |
+          ./packaging/store.ps1 -IdentityName $env:IDENTITY -Publisher $env:PUBLISHER `
+            -PublisherDisplayName $env:PUBLISHER_NAME -DisplayName $env:DISPLAY_NAME -Version $env:STORE_VERSION
+
+      - name: Save MSIX for Partner Center
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: krkor-store-submission
+          path: dist/*.msix
+          if-no-files-found: error
+
+      - name: Stage the portable release inputs
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: build-inputs
+          retention-days: 1
+          if-no-files-found: error
+          path: |
+            target/tv/krkor.exe
+            target/tv/krkor-portable.exe
+
+  publish:
+    if: github.event_name == 'push'
+    needs: portable
+    runs-on: windows-latest
+    environment: windows-release
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      SIGNING: ${{ vars.KRKOR_SIGNING }}
+    steps:
+      - name: Require an explicit signing choice
+        shell: pwsh
+        run: |
+          if ($env:SIGNING -cnotin 'azure','unsigned') {
+            throw 'Set KRKOR_SIGNING to azure or unsigned. See docs/windows.md.'
+          }
+          "VERSION=$($env:GITHUB_REF_NAME.Substring(1))" >> $env:GITHUB_ENV
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: build-inputs
+          path: target/tv
+
+      - name: Build the package verifier before Azure login
+        shell: pwsh
+        run: |
+          rustc --edition=2021 --test src/portable.rs -o verify-package.exe
+          if ($LASTEXITCODE) { throw 'Could not compile the package verifier.' }
+
+      - name: Authenticate with Azure using GitHub OIDC
+        if: env.SIGNING == 'azure'
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign the embedded application
+        if: env.SIGNING == 'azure'
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2
+        with:
+          endpoint: ${{ vars.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\target\tv\krkor.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Assemble the portable executable
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           ./package.ps1 -Bin target/tv -Destination dist
+
+      - name: Sign the complete portable executable
+        if: env.SIGNING == 'azure'
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2
+        with:
+          endpoint: ${{ vars.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\dist\krkor-portable.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Verify the final release and compute its checksum
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./verify-package.exe --include-ignored
+          if ($LASTEXITCODE) { throw 'Portable payload verification failed.' }
           $path = Join-Path (Resolve-Path dist) "krkor-portable.exe"
-          $stream = [IO.File]::OpenRead($path)
-          try {
-            $stream.Seek(-8, [IO.SeekOrigin]::End) | Out-Null
-            $markerBytes = New-Object byte[] 8
-            $read = $stream.Read($markerBytes, 0, 8)
-            if ($read -ne 8) { throw "Could not read the portable package marker." }
-          } finally { $stream.Dispose() }
-          $marker = [Text.Encoding]::ASCII.GetString($markerBytes)
-          if ($marker -ne "KRKORTV1") { throw "Portable package marker is $marker." }
+          $notice = ./packaging/verify-signatures.ps1 -Mode $env:SIGNING -Directory dist
+          "PUBLISHER_NOTICE=$($notice -replace '[\r\n]', ' ')" >> $env:GITHUB_ENV
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLower()
           [IO.File]::WriteAllText((Join-Path dist "SHA256SUMS"), "$hash  krkor-portable.exe`n")
           Copy-Item LICENSE dist/LICENSE
@@ -147,6 +256,12 @@ jobs:
           Windows x64 portable build. Download ``krkor-portable.exe``, put it in a writable folder, and open it. The [Microsoft WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) must already be installed. The first launch extracts the app and needs about 400 MB free.
 
           The AirPlay receiver in this build is compiled for baseline x64.
+
+          ### Windows download
+
+          $env:PUBLISHER_NOTICE
+
+          In PowerShell, run ``Get-FileHash -Algorithm SHA256 -LiteralPath .\krkor-portable.exe`` and compare the full hash below. A match confirms the published download. Stop if it differs or antivirus reports a threat. See [SmartScreen guidance](https://github.com/Davidamgad2/krkor#check-the-windows-download).
 
           ### Checksum
 

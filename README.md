@@ -6,6 +6,18 @@ krkor is a Windows x64 TV launcher for a PC connected to a monitor. It uses Rust
 
 The source is available under the [krkor Community License 1.0](LICENSE). See [License](#license) for commercial use and distribution examples.
 
+## Check the Windows download
+
+Download `krkor-portable.exe` and `SHA256SUMS` from the [same official release](https://github.com/Davidamgad2/krkor/releases). **v0.1.0 is unsigned.** Windows SmartScreen may show **Windows protected your PC**. In PowerShell, open the download folder and run
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath .\krkor-portable.exe
+```
+
+Compare all 64 characters with the value in the release notes. A match confirms you have the published file. It cannot establish that the program is safe. If the hash differs or antivirus reports a threat, stop. For the SmartScreen reputation warning alone, choose **More info** and check the publisher. Choose **Run anyway** only if the hash matches, you trust the source and your device policy permits it. Leave Windows protection enabled.
+
+See [Windows distribution](docs/windows.md) for Store packaging and publisher signing.
+
 ## Start watching
 
 1. Close any earlier krkor window. Open **krkor-portable.exe** in a writable folder. This is the only file to copy to another Windows x64 PC. It extracts the application and WebView2 loader to a runtime subfolder and prepares the receiver on first use. Allow around 400 MB of free space plus space for browser profiles. The shared [Microsoft WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) must be installed. You can also use **krkor.exe** directly when WebView2Loader.dll is alongside it. Press F11 on the launcher to toggle full screen.
